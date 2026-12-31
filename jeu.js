@@ -39,7 +39,7 @@ function sources(t){
   const l = [[wd + t.id + '#P180', 'Source du lieu'], [wd + t.pq + '#P625', 'Source des coordonnées']];
   if (t.w) l.push([t.w, 'Article Wikipédia']);
   if (t.m) l.push([t.m, 'Notice de référence']);
-  l.push(['https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(t.f.replace(/ /g, '_')), 'Image']);
+  l.push(['https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(t.f.replace(/ /g, '_')), t.l ? `Photo : auteur et licence ${esc(t.l)}` : 'Image']);
   return l.filter(x => /^https?:\/\//.test(x[0])).map(([u, n]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join('');
 }
 

@@ -3,7 +3,7 @@
 Un paysage peint, gravé, dessiné ou tissé, une carte du monde : retrouver l'endroit représenté. Dix tableaux, 30 secondes chacun, seul ou de 2 à 6 joueurs.
 
 - `index.html`, `jeu.js`, `carte.js` : la page, les règles et le salon, le fond de carte.
-- `tableaux.json` : un tableau par ligne. `id` est la fiche Wikidata du tableau, `pq` celle du lieu, `f` le fichier sur Wikimedia Commons, `k` la technique (`e` estampe, `g` gravure, `d` dessin, `t` tapisserie, absente pour une peinture), `z` la région du monde qui sert à équilibrer le tirage. Pour retirer un tableau, supprimer sa ligne.
+- `tableaux.json` : un tableau par ligne. `id` est la fiche Wikidata du tableau, `pq` celle du lieu, `f` le fichier sur Wikimedia Commons, `k` la technique (`e` estampe, `g` gravure, `d` dessin, `t` tapisserie, absente pour une peinture), `z` la région du monde qui sert à équilibrer le tirage, `l` la licence de la photo quand elle demande un crédit. Pour retirer un tableau, supprimer sa ligne.
 - `installer.html`, `installer-page.js`, `installer.js`, `sw.js`, `manifest.webmanifest`, `icone-*.png` : partage et installation sur l’écran d’accueil. `installer.html` est le lien d’installation à partager ; l’ancienne adresse `#installer` y mène.
 - `outils/verifier.py` : contrôle des licences et des vignettes, à lancer depuis un ordinateur.
 
