@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://upload.wikimedia.org; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://mqtt.eclipseprojects.io:443; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>GeoPainter</title>
 <meta name="description" content="Un paysage peint, une carte du monde : retrouve l’endroit que le peintre avait sous les yeux. Seul ou à plusieurs.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -26,6 +26,7 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--mur:#571318;--mur2:#420d12;--fond:#1a0e0e;--encre:#f8edea;--doux:#c3a9a4;--trait:#46292a;--teinte:#2a1718;--bien:#63d3ae;--mal:#ff8f85;--mer:#17303a;--terre:#3a3430;--cote:#6b8d98;--front:#94826f;--reg:#524941;--eau:#25505f;--ville:#f1e6dc;--halo:#241f1c}}
 :root[data-theme=dark]{color-scheme:dark;--mur:#571318;--mur2:#420d12;--fond:#1a0e0e;--encre:#f8edea;--doux:#c3a9a4;--trait:#46292a;--teinte:#2a1718;--bien:#63d3ae;--mal:#ff8f85;--mer:#17303a;--terre:#3a3430;--cote:#6b8d98;--front:#94826f;--reg:#524941;--eau:#25505f;--ville:#f1e6dc;--halo:#241f1c}
 *{box-sizing:border-box;min-width:0}
+html{touch-action:pan-x pan-y} /* le zoom est réservé à la carte et au tableau */
 [hidden]{display:none!important}
 body{margin:0;background:var(--fond);color:var(--encre);font:500 16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:Gloock,Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
@@ -100,7 +101,7 @@ button:disabled{opacity:.55;cursor:default}
 .vite #fil i{background:var(--or)}.vite #sec{color:var(--or)}
 #vs{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:600;padding-top:6px}
 #vs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#toile{background:var(--mur);position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:10px;overflow:hidden;border:0;width:100%}
+#toile{touch-action:none;background:var(--mur);position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:10px;overflow:hidden;border:0;width:100%}
 #toile img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-width:6px;cursor:zoom-in}
 #toile p{position:absolute;color:#fff;font-weight:600}
 #carte{background:var(--mer);z-index:0;font:inherit}
@@ -149,9 +150,20 @@ button:disabled{opacity:.55;cursor:default}
 #tcPop{position:fixed;z-index:11;top:calc(6px + env(safe-area-inset-top));left:12px;right:12px;margin-inline:auto;max-width:520px;min-height:48px;padding:8px 14px;border:0;border-radius:12px;background:var(--fond);color:var(--encre);box-shadow:0 6px 24px #0006;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tcPop b{margin-right:8px}#tcPop b,#tcPop span{unicode-bidi:isolate}
 #off{position:fixed;inset:auto 0 0;z-index:9;background:var(--mal);color:var(--fond);text-align:center;font-weight:600;padding:8px 14px}
-#loupe{position:fixed;inset:0;z-index:8;border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#170a0bf2;overflow:auto;cursor:zoom-out}
-#loupe img{display:block;margin:auto;width:100%;height:100%;object-fit:contain}
-#loupe.grand img{width:max(200%,1100px);height:auto}
+#loupe{position:fixed;inset:0;border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#170a0b;color:#fff;overflow:hidden}
+#loupe[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+#loupe:focus{outline:0}
+#loupeH,#loupeB{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#170a0b;z-index:1}
+#loupeH{justify-content:space-between;min-height:54px;padding-top:calc(8px + env(safe-area-inset-top))}
+#loupeB{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#loupeA{font-size:15px;font-weight:600}
+#secL{font:400 34px/1 Gloock,serif;font-variant-numeric:tabular-nums}#secL.vite{color:var(--or)}
+#loupeV{overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#loupeV img{display:block;width:100%;height:100%;object-fit:contain;transform-origin:center;will-change:transform;pointer-events:none;-webkit-touch-callout:none}
+#loupeB .b2{width:54px;padding:0;font-size:28px;line-height:1}#loupeB .b1{flex:1}
+#voir{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:7px;padding:7px 13px 7px 10px;border-radius:20px;background:#170a0be6;color:#fff;font-weight:600;font-size:15px;line-height:1.3}
+#voir svg{width:20px;height:20px}
+#img[style*=hidden]~#voir,#jeu.vu #voir span{display:none}#jeu.vu #voir{padding:8px}
 @media(min-width:900px) and (min-height:520px){
 #jeu{grid-template:auto minmax(0,1fr) auto/minmax(0,1.15fr) minmax(0,1fr)}
 #barre{grid-column:1/-1}#toile{grid-row:2/4;padding:28px}#toile img{border-width:12px}#bas{padding:14px 18px 18px}}
@@ -220,7 +232,7 @@ button:disabled{opacity:.55;cursor:default}
 
 <main id="jeu" hidden>
   <div id="barre"><div><button class="lien" id="quitter">Quitter</button><b id="sec" role="timer">30</b><span class="droite"><button class="tcb" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Tchat<b hidden></b></button><span id="pts"></span></span></div><div id="fil"><i></i></div><div id="vs" hidden></div></div>
-  <button id="toile" aria-label="Agrandir le tableau"><img class="cadre" id="img" alt="Tableau à localiser"><p id="imgE">Chargement du tableau…</p></button>
+  <button id="toile" aria-label="Agrandir le tableau"><img class="cadre" id="img" alt="Tableau à localiser"><p id="imgE">Chargement du tableau…</p><span id="voir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l5.5 5.5M10 7v6M7 10h6"/></svg><span>Zoomer</span></span></button>
   <div id="carte" aria-label="Carte du monde : touche pour placer ton repère"></div>
   <div id="bas">
     <div id="ctl"><p id="msg" role="status"></p><div id="indices"><button id="h1"></button><button id="h2"></button></div><button class="b1" id="valider" disabled>Place ton repère sur la carte</button></div>
@@ -250,7 +262,11 @@ button:disabled{opacity:.55;cursor:default}
     <div class="tete"><img src="icone-192.png" alt=""><div><h1 id="appT">Installe GeoPainter</h1><p>Gratuit et sans compte. Il faut être connecté pour voir les tableaux.</p></div></div></div></div>
   <div class="w corps"><button class="b1" id="appGo" type="button" hidden>Installer</button><h2 id="appH"></h2><ol id="appSteps"></ol><p class="petit" id="appHint" role="status"></p><button class="b2" id="appShare" type="button">Partager le jeu</button></div>
 </section>
-<dialog id="loupe" aria-label="Tableau agrandi"><img alt="Tableau agrandi"></dialog>
+<dialog id="loupe" aria-label="Tableau agrandi">
+  <div id="loupeH"><span id="loupeA"></span><b id="secL" role="timer"></b></div>
+  <div id="loupeV"><img id="loupeI" alt="Tableau agrandi" draggable="false"></div>
+  <div id="loupeB"><button class="b2" id="loupeM" aria-label="Dézoomer">−</button><button class="b2" id="loupeP" aria-label="Zoomer">+</button><button class="b1" id="loupeX"></button></div>
+</dialog>
 
 <script src="leaflet.js"></script>
 <script src="geojson-vt.js"></script>

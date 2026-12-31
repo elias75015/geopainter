@@ -124,6 +124,7 @@ function horloge(){
   const r = S.r; if (!r) return; const reste = !r.fin ? SECS*1000 : r.fini || r.envoye ? SECS*1000 - (r.ms ?? SECS*1000) : Math.max(0, r.fin - Date.now());
   $('sec').textContent = Math.ceil(reste/1000); $('fil').firstElementChild.style.transform = `scaleX(${reste/SECS/1000})`;
   $('barre').classList.toggle('vite', !r.fini && !r.envoye && reste <= 10000);
+  $('secL').hidden = !!(r.fini || r.envoye); $('secL').textContent = $('sec').textContent; $('secL').classList.toggle('vite', reste <= 10000);
   if (r.fin && !r.fini && !r.envoye && reste <= 0) valide();
 }
 function peintIndices(){
@@ -153,7 +154,53 @@ function entete(){
   if (M) { $('pts').textContent = `${i + 1}/${TOURS}`; $('vs').innerHTML = M.jetons = jetons(); return; }
   $('pts').textContent = `${i + 1}/${TOURS} · ${nb(S.res.reduce((a, x) => a + x.pts, 0))}`;
 }
-function loupe(oui){ const d = $('loupe'); if (!oui) { d.classList.remove('grand'); if (d.open) d.close(); return; } if ($('img').style.visibility) return; d.firstElementChild.src = $('img').src; d.classList.remove('grand'); d.showModal(); }
+
+/* ---------- tableau en grand : pincer, glisser, toucher deux fois, molette ou boutons ----------
+   Le zoom ne porte que sur l'image. Celui de la page est bloqué, donc le jeu reste à sa taille quand on ferme. */
+const ZMAX = 8, Z = {e:1, x:0, y:0, doigts:new Map(), tape:0};
+function loupe(oui){
+  const d = $('loupe'); if (!oui) { if (d.open) d.close(); return; }
+  if (d.open || !S.r || $('img').style.visibility) return;
+  const i = $('loupeI'); i.src = $('img').src; delete i.dataset.net; zoome(1); horloge();
+  $('loupeA').textContent = matchMedia('(pointer:coarse)').matches ? 'Écarte deux doigts pour zoomer' : 'Molette pour zoomer, glisse pour te déplacer';
+  $('loupeX').textContent = S.r.fini ? 'Fermer' : 'Retour à la carte'; d.showModal();
+}
+function zoome(e, px = 0, py = 0, dx = 0, dy = 0){ // (px, py) : point qui reste sous les doigts, depuis le centre
+  e = Math.min(ZMAX, Math.max(1, e)); const v = $('loupeV'), i = $('loupeI'), W = v.clientWidth, H = v.clientHeight, k = Math.min(W/i.naturalWidth, H/i.naturalHeight) || 0;
+  const mx = Math.max(0, (i.naturalWidth*k*e - W)/2), my = Math.max(0, (i.naturalHeight*k*e - H)/2), f = e/Z.e;
+  Z.x = Math.min(mx, Math.max(-mx, px - (px - Z.x)*f + dx)); Z.y = Math.min(my, Math.max(-my, py - (py - Z.y)*f + dy)); Z.e = e;
+  i.style.transform = `translate(${Z.x}px,${Z.y}px) scale(${e})`; $('loupeM').disabled = e <= 1; $('loupeP').disabled = e >= ZMAX;
+  if (e > 1.5) nette();
+}
+function nette(){ // une seule fois par tableau : une image plus fine, ou l'original s'il est plus petit
+  const i = $('loupeI'), t = S.r?.t; if (!t || i.dataset.net) return; i.dataset.net = 1; const la = i.src, g = new Image();
+  g.onload = () => { if (i.src === la && S.r?.t === t && g.naturalWidth > i.naturalWidth) { i.src = g.src; } };
+  g.onerror = () => { if (g.src !== fichier(t) && !/\.tiff?$/i.test(t.f)) g.src = fichier(t); };
+  g.src = image(t, 1920);
+}
+const centre = () => { const b = $('loupeV').getBoundingClientRect(), l = [...Z.doigts.values()], n = l.length; return {n, x:l.reduce((a, p) => a + p.x, 0)/n - b.left - b.width/2, y:l.reduce((a, p) => a + p.y, 0)/n - b.top - b.height/2, d:n > 1 ? Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y) : 0}; };
+// un pincement commencé sur le petit tableau ouvre la vue en grand et se poursuit : les gestes sont donc suivis sur les deux
+for (const z of [$('toile'), $('loupeV')]) {
+  const suit = f => e => { const l = [...e.touches].map(t => [t.identifier, {x:t.clientX, y:t.clientY}]); f(l, e); };
+  z.addEventListener('touchstart', suit(l => { Z.doigts = new Map(l.slice(0, 2)); if (l.length > 1) { Z.tape = 0; loupe(true); } Z.c = centre(); if (l.length === 1) Z.bouge = false; }), {passive:true});
+  z.addEventListener('touchmove', suit((l, e) => {
+    if (!$('loupe').open) return; if (e.cancelable) e.preventDefault(); const c = Z.c; Z.doigts = new Map(l.slice(0, 2)); const n = Z.c = centre(); if (!c || c.n !== n.n) return;
+    if (n.n > 1 || Math.hypot(n.x - c.x, n.y - c.y) > 2) Z.bouge = true; zoome(n.d && c.d ? Z.e*n.d/c.d : Z.e, c.x, c.y, n.x - c.x, n.y - c.y);
+  }), {passive:false});
+  z.addEventListener('touchend', suit((l, e) => {
+    const c = Z.c; Z.doigts = new Map(l.slice(0, 2)); Z.c = l.length ? centre() : null; if (l.length || z.id !== 'loupeV') return; e.preventDefault();
+    const t = Date.now(); if (Z.bouge || !c) { Z.tape = 0; return; } if (t - Z.tape < 350) { Z.tape = 0; zoome(Z.e > 1.2 ? 1 : 3, c.x, c.y); } else Z.tape = t;
+  }), {passive:false});
+}
+{ // souris
+  const v = $('loupeV'), ou = e => { const b = v.getBoundingClientRect(); return [e.clientX - b.left - b.width/2, e.clientY - b.top - b.height/2]; };
+  v.addEventListener('wheel', e => { e.preventDefault(); zoome(Z.e*Math.exp(-Math.max(-60, Math.min(60, e.deltaY))/240), ...ou(e)); }, {passive:false});
+  v.addEventListener('mousedown', e => { e.preventDefault(); const f = m => zoome(Z.e, 0, 0, m.movementX, m.movementY); addEventListener('mousemove', f); addEventListener('mouseup', () => removeEventListener('mousemove', f), {once:true}); });
+  v.addEventListener('dblclick', e => zoome(Z.e > 1.2 ? 1 : 3, ...ou(e)));
+  $('loupeI').addEventListener('load', () => zoome(Z.e)); addEventListener('resize', () => { if ($('loupe').open) zoome(Z.e); });
+}
+for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault()); // Safari
+
 
 /* ---------- solo ---------- */
 function solo(){ const ids = tirage(); retiens(ids); S = {vue:'jeu', ids, i:0, res:[], ind:$('avecInd').checked}; try { sessionStorage.removeItem('geopainter-tour'); } catch {} ouvreTour(ids[0], S.ind); }
@@ -517,7 +564,7 @@ clic('rejoindre', () => { const c = litCode($('recu').value); bonCode(c) ? rejoi
 for (const x of ['nom', 'recu']) $(x).addEventListener('keydown', e => { if (e.key === 'Enter') ($('recu').value ? $('rejoindre') : $('creer')).click(); });
 clic('partage', async () => { const url = adresse(M.code); if (navigator.share) { try { await navigator.share({title:'GeoPainter', text:`Rejoins mon salon, code ${joli(M.code)}`, url}); } catch {} return; } copie($('partage'), url, 'Lien copié'); });
 clic('h1', () => indice(1)); clic('h2', () => indice(2)); clic('valider', valide); clic('suite', suite); clic('toile', () => loupe(true));
-clic('loupe', () => $('loupe').classList.contains('grand') ? loupe(false) : $('loupe').classList.add('grand'));
+clic('loupeX', () => loupe(false)); clic('loupeP', () => zoome(Z.e*1.6)); clic('loupeM', () => zoome(Z.e/1.6));
 const sors = () => M ? quitteSalon() : accueil();
 clic('encore', () => M ? rejoueSalon() : solo()); clic('retour', sors);
 clic('copie', () => copie($('copie'), M ? scoreSalon() : `GeoPainter : ${nb(S.res.reduce((a, x) => a + x.pts, 0))} sur 10 000${S.ind ? '' : ', sans indices'}\n` + S.res.map(x => x.pts >= 700 ? '🟩' : x.pts >= 300 ? '🟨' : '🟥').join(''), 'Copié'));
@@ -528,7 +575,7 @@ for (const d of document.querySelectorAll('.avance')) { // mêmes réglages seul
 }
 function peintTechn(){ const v = techn(); for (const i of document.querySelectorAll('.avance input')) { i.checked = v[i.dataset.k]; i.nextElementSibling.lastElementChild.textContent = nb(T.filter(t => t.k === i.dataset.k).length) + ' dans la collection'; } }
 $('avecInd').checked = boite.lit('ind', true); $('avecInd').addEventListener('change', e => boite.met('ind', e.target.checked));
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && S.vue === 'jeu' && !e.target.closest?.('button,a,#tchat')) (S.r?.fini ? $('suite') : $('valider')).click(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && S.vue === 'jeu' && !$('loupe').open && !e.target.closest?.('button,a,#tchat')) (S.r?.fini ? $('suite') : $('valider')).click(); });
 addEventListener('hashchange', () => { const c = codeUrl(); if (T.length && c && c !== M?.code) { fermeSalon(true); prepare(c); } });
 new MutationObserver(() => fond?.redraw()).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => fond?.redraw());
