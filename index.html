@@ -119,6 +119,18 @@ button:disabled{opacity:.55;cursor:default}
 #gain div{flex:1 1 130px}
 .src{display:flex;flex-wrap:wrap;gap:0 16px;font-size:15px}
 .src a{min-height:34px;display:inline-flex;align-items:center}
+/* salon */
+#joueurs,#podium{list-style:none;margin:0;padding:0}
+#joueurs li,#podium li{display:flex;align-items:center;gap:10px;min-height:46px;border-bottom:1px solid var(--trait);color:var(--doux);font-size:15px}
+#joueurs b,#podium b{flex:1;color:var(--encre);font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#joueurs i,#podium i,.tous i,.rangs i{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-sizing:content-box}
+#joueurs i,#podium i,.rangs i{border-color:var(--fond);outline:1px solid var(--trait)}
+#podium{padding-block:8px 18px}#podium em{font:400 23px/1 Gloock,serif;width:1.2em;color:var(--doux)}#podium strong{font:400 25px/1 Gloock,serif;color:var(--bien);font-variant-numeric:tabular-nums}#podium .moi{background:var(--teinte)}
+#vs.tous{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 10px;font-size:13.5px;line-height:1.35;font-variant-numeric:tabular-nums}
+#vs.tous span{display:flex;align-items:center;gap:5px}.tous i{width:8px;height:8px}.tous b{flex:0 1 auto;font-weight:600;overflow:hidden;text-overflow:ellipsis}.tous .loin{opacity:.65}
+#gain.rangs{display:grid;gap:3px}
+.rangs p{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.5}#gain.rangs b{font:inherit;font-weight:700;color:inherit;white-space:nowrap}.rangs p span{flex:1;color:var(--doux);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rangs strong{color:var(--bien);font-variant-numeric:tabular-nums}
+@media(max-width:899px) and (min-height:561px){#jeu.vu{grid-template-rows:auto minmax(0,24fr) minmax(0,60fr) auto}}
 #off{position:fixed;inset:auto 0 0;z-index:9;background:var(--mal);color:var(--fond);text-align:center;font-weight:600;padding:8px 14px}
 #loupe{position:fixed;inset:0;z-index:8;border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#170a0bf2;overflow:auto;cursor:zoom-out}
 #loupe img{display:block;margin:auto;width:100%;height:100%;object-fit:contain}
@@ -157,7 +169,7 @@ button:disabled{opacity:.55;cursor:default}
   <div class="w">
     <p id="charge">Accrochage des tableaux…</p>
     <div id="menu" hidden>
-      <div class="jouer"><button class="b1" id="solo">Jouer seul<span>10 tableaux, 30 secondes chacun</span></button><button class="b2" id="duel">Mode duel<span>2 joueurs, les mêmes tableaux</span></button></div>
+      <div class="jouer"><button class="b1" id="solo">Jouer seul<span>10 tableaux, 30 secondes chacun</span></button><button class="b2" id="duel">Mode duel<span>2 joueurs, les mêmes tableaux</span></button><button class="b2" id="salon">Mode salon<span>2 à 6 joueurs, les mêmes tableaux</span></button></div>
       <button class="lien" id="reprise" hidden></button>
       <label class="opt" for="avecInd"><input type="checkbox" id="avecInd" checked><span>Indices disponibles<small>Artiste : −200 points. Titre et date : −400 points.</small></span></label>
       <details class="avance"><summary>Options avancées</summary><p class="petit">Les peintures sont toujours là. Choisis ce qui s’y ajoute.</p></details>
@@ -184,7 +196,7 @@ button:disabled{opacity:.55;cursor:default}
       <button class="b1" id="creer">Créer un duel</button>
       <div class="join"><label for="recu">Code reçu<input class="champ" id="recu" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="b2" id="rejoindre">Rejoindre</button></div>
     </div>
-    <div class="form" id="attente" hidden><button class="b1" id="partage">Copier le lien</button><p id="lien"></p></div>
+    <div class="form" id="attente" hidden><ul id="joueurs" hidden></ul><p class="petit" id="regl" hidden></p><button class="b1" id="lancer" hidden></button><button class="b1" id="partage">Copier le lien</button><p id="lien"></p></div>
     <p id="etat" role="status"></p>
   </div>
 </main>
@@ -201,7 +213,7 @@ button:disabled{opacity:.55;cursor:default}
 
 <main id="fin" hidden>
   <div class="mur"><div class="w"><div id="score"></div><p id="finT"></p></div></div>
-  <div class="w"><div class="actes"><button class="b1" id="encore">Rejouer</button><button class="b2" id="retour">Accueil</button><button class="b2" id="copie">Copier mon score</button></div><ol class="liste" id="bilan"></ol></div>
+  <div class="w"><div class="actes"><button class="b1" id="encore">Rejouer</button><button class="b2" id="retour">Accueil</button><button class="b2" id="copie">Copier mon score</button></div><ol id="podium" hidden></ol><ol class="liste" id="bilan"></ol></div>
 </main>
 
 <main id="coll" hidden>
