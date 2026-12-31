@@ -31,7 +31,7 @@ const melange = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).
 
 let T = [], parId = new Map(), S = {vue:'accueil'}, carte, moi = null, traces, tic = 0;
 const VUES = ['accueil', 'net', 'jeu', 'fin', 'coll'];
-function montre(v){ S.vue = v; for (const x of VUES) $(x).hidden = x !== v; loupe(false); scrollTo(0, 0); }
+function montre(v){ S.vue = v; for (const x of VUES) $(x).hidden = x !== v; loupe(false); scrollTo(0, 0); tcSync(); if (v === 'jeu') tcShut(); }
 
 /* ---------- sources ---------- */
 const wd = 'https://www.wikidata.org/wiki/';
@@ -210,7 +210,7 @@ async function coffre(code){
     sujet:'geopainter/1/' + [...bits.slice(32)].map(x => x.toString(16).padStart(2, '0')).join(''),
     async ferme(o, ou){ const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData:te.encode(ou)}, cle, te.encode(JSON.stringify(o)))), r = new Uint8Array(12 + c.length); r.set(iv); r.set(c, 12); return r; },
     async ouvre(brut, ou){
-      if (brut.length < 30 || brut.length > 20000) return null;
+      if (brut.length < 30 || brut.length > 24000) return null;
       try {
         const u = new Uint8Array(brut), m = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:u.slice(0, 12), additionalData:te.encode(ou)}, cle, u.slice(12))));
         if (!m || typeof m.sid !== 'string' || !Number.isInteger(m.n) || !m.o || typeof m.o !== 'object') return null;
@@ -373,7 +373,7 @@ const present = id => id === M.pid || Date.now() - vuA(id) < PERDU;
 const nomHote = () => M.s.P.find(p => p.id === M.s.hote)?.n || 'L’hôte';
 const totalS = j => M.s.res.reduce((a, l) => a + (l[j]?.pts || 0), 0);
 const monAction = () => { const s = M.s; if (!M.a || M.a.id !== s.id || M.a.i !== s.i) M.a = {id:s.id, i:s.i}; return M.a; };
-const dis = () => M.lien?.met({pid:M.pid, n:M.nom, a:M.a, s:suisHote() ? compact(M.s) : undefined});
+const dis = () => M.lien?.met({pid:M.pid, n:M.nom, a:M.a, s:suisHote() ? compact(M.s) : undefined, c:tcWire()});
 function publie(){ M.s = JSON.parse(JSON.stringify(M.s)); M.s.ver++; monAction(); dis(); gardeSalon(); vueSalon(); }
 function gardeSalon(){
   const v = {code:M.code, nom:M.nom, pid:M.pid, s:compact(M.s), a:M.a, x:suisHote() ? M.x : null, le:Date.now()};
@@ -385,14 +385,14 @@ async function ouvreSalon(code, cree, garde){
   const s0 = garde ? sainSalon(garde.s) : null;
   const ici = M = {code, nom, pid:garde?.pid || jeton(16), s:s0, a:s0 && garde.a || null, x:garde?.x || {f:[]}, vus:new Map(), dern:new Map(), debut:Date.now(), ne:Date.now(), depuis:0, perduA:0, pas:''};
   if (cree) M.s = {id:jeton(12), ep:1, ver:1, hote:M.pid, ph:'salon', P:[{id:M.pid, n:nom}], ind:$('indDuel').checked ? 1 : 0, tk:Object.entries(techn()).filter(x => x[1]).map(x => x[0]).join(''), ids:[], i:0, f:[0], ok:[0], res:[]};
-  ancre('#salon-' + code); cadreSalon(); etat(cree ? '' : 'Connexion au salon…');
+  ancre('#salon-' + code); tcOpen(ici); cadreSalon(); etat(cree ? '' : 'Connexion au salon…');
   try {
     const l = await canal(code, m => { if (M === ici) try { entend(m); } catch (e) { console.warn('message ignoré', e); } }, (t, e) => { if (M === ici) etat(t, e); });
     if (M !== ici) return l.ferme();
     M.lien = l; M.boucle = setInterval(() => { if (M === ici) battement(); }, 400); dis(); if (M.s) vueSalon();
   } catch { if (M !== ici) return; M = null; prepare(cree ? '' : code, true); etat('Impossible de lancer la connexion. Recharge la page et réessaie.', true); }
 }
-function fermeSalon(adieu){ if (!M) return; const m = M; M = null; $('off').hidden = true; clearInterval(m.boucle); clearInterval(tic); if (adieu) m.lien?.met({pid:m.pid, bye:1}); setTimeout(() => m.lien?.ferme(), adieu ? 500 : 0); }
+function fermeSalon(adieu){ if (!M) return; const m = M; M = null; tcSync(); $('off').hidden = true; clearInterval(m.boucle); clearInterval(tic); if (adieu) m.lien?.met({pid:m.pid, bye:1}); setTimeout(() => m.lien?.ferme(), adieu ? 500 : 0); }
 function quitteSalon(){ fermeSalon(true); onglet.met(null); boite.met('salon', null); ancre(''); accueil(); }
 
 /* messages */
@@ -409,13 +409,14 @@ function entend(o){
     if (!s) etat('Ta version du jeu n’est pas la même que celle de l’hôte. Recharge la page.', true);
     else if (plusRecent(s)) { M.s = s; monAction(); M.perduA = 0; gardeSalon(); vueSalon(); }
   }
-  if (!suisHote()) return;
+  if (!suisHote()) return void tcHear(o.pid, o.c);
   const s = M.s, i = s.P.findIndex(p => p.id === o.pid);
   if (i >= 0) absorbe(i, o.a);
   else if (s.ph === 'salon' && s.P.length < MAXJ) {
     const base = propre(o.n) || 'Joueur'; let n = base, k = 2; while (s.P.some(p => p.n === n)) n = base.slice(0, 12) + ' ' + k++;
     s.P.push({id:o.pid, n}); s.f.push(0); s.ok.push(0); publie();
   }
+  tcHear(o.pid, o.c);
 }
 function agis(x){ Object.assign(monAction(), x); if (suisHote()) absorbe(monRang(), M.a); dis(); gardeSalon(); }
 
@@ -461,6 +462,7 @@ function cadreSalon(){
 const pastille = i => `<i style="background:${COUL[i]}"></i>`;
 function vueSalon(){
   const s = M.s, q = monRang(), pas = [s.id, s.i, s.ph].join(), neuf = M.pas !== pas; if (neuf) { M.pas = pas; M.debut = Date.now(); M.dit = false; }
+  tcSync();
   if (s.ph === 'salon' || q < 0) return listeSalon();
   if (s.ph === 'jeu') {
     if (neuf) { if (!s.i) retiens(s.ids); S = {vue:'jeu'}; ouvreTour(s.ids[s.i], !!s.ind); if (M.a?.rep || s.f[q]) { S.r.envoye = true; S.r.fin = 1; clearInterval(tic); peintIndices(); } }
@@ -509,6 +511,107 @@ function finSalon(){
 }
 const scoreSalon = () => 'GeoPainter, mode salon :\n' + ordre(totalS).map((i, k) => `${k + 1}. ${M.s.P[i].n} ${nb(totalS(i))}`).join('\n');
 
+/* ---------- tchat du salon, repris de « Deux maillots » ----------
+   Éphémère : les messages ne vivent qu'en mémoire, jamais dans le stockage du navigateur ni dans l'état de la partie,
+   et s'effacent au départ ou à la partie suivante. Ils voyagent dans les paquets du jeu, déjà chiffrés avec le code,
+   avec un second chiffrement propre au tchat : chaque joueur tire une paire de clés à usage unique (ECDH P-256), dont
+   la partie privée ne quitte pas la page. Retrouver le code plus tard ne permet donc pas de relire les messages.
+   Chaque paquet reprend mes derniers messages : une coupure se répare toute seule, le numéro évite les doublons. */
+const TC = {len:120, out:5, log:60, gap:800, max:14}, enc8 = new TextEncoder();
+const b64 = u => btoa(String.fromCharCode(...u)), un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let tc = null;
+const tcOf = () => tc && tc.own === M ? tc : null, tcMe = () => M.pid, tcWire = () => tcOf()?.wire;
+const tcPeers = () => M.s.P.map(p => p.id).filter(i => i !== M.pid);
+const tcGame = () => M.s.id, tcTag = (from, to) => enc8.encode([tcGame(), from, to].join('|'));
+const tcIn = () => !!tcOf() && !!M.s && monRang() >= 0 && M.s.P.length > 1;
+// texte d'autrui : ni caractère de contrôle, ni invisible, ni inversion du sens de lecture, ni pile d'accents
+function tcClean(x){
+  if (typeof x !== 'string') return '';
+  x = x.slice(0, TC.len*4).normalize('NFC').replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, ' ').replace(/[\p{Cf}\p{Cs}\p{Co}]/gu, c => c === '\u200d' || c >= '\u{e0020}' && c <= '\u{e007f}' ? c : '') // gardés : ce qui compose les émojis
+    .replace(/(\p{M}{4})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim();
+  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(x) ? [...x].slice(0, TC.len).join('') : '';
+}
+function tcOpen(own){
+  tcClose();
+  const t = tc = {own, game:null, kp:null, pub:'', wire:undefined, peers:new Map(), pubs:new Map(), out:[], log:[], n:0, job:0, unread:0, sent:0, mute:false};
+  (async () => {
+    t.kp = await crypto.subtle.generateKey({name:'ECDH', namedCurve:'P-256'}, false, ['deriveBits']);
+    t.pub = b64(new Uint8Array(await crypto.subtle.exportKey('raw', t.kp.publicKey))); if (tcOf() === t) await tcSeal();
+  })().catch(e => console.warn('tchat indisponible', e));
+}
+function tcClose(){ tc = null; $('tcI').value = ''; tcShut(); tcList(); }
+function tcWipe(t){ t.log = []; t.out = []; t.unread = 0; tcHush(); tcList(); tcSeal(); }
+function tcSync(){
+  if (tc && !tcOf()) tcClose();
+  const on = tcIn(); if (on && tc.game !== tcGame()) { const first = tc.game == null; tc.game = tcGame(); first ? tcSeal() : tcWipe(tc); }
+  if (!on) tcShut(); tcBadge();
+}
+async function tcKey(t, pub){
+  const k = await crypto.subtle.importKey('raw', un64(pub), {name:'ECDH', namedCurve:'P-256'}, false, []);
+  const base = await crypto.subtle.importKey('raw', await crypto.subtle.deriveBits({name:'ECDH', public:k}, t.kp.privateKey, 256), 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'HKDF', hash:'SHA-256', salt:enc8.encode(t.own.code), info:enc8.encode('geopainter/tchat/1')}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function tcSeal(){ // prépare mes derniers messages pour chacun de leurs destinataires, puis les envoie
+  const t = tcOf(); if (!t?.pub) return; const job = ++t.job, m = {};
+  const jobs = !tcIn() ? [] : tcPeers().map(to => ({to, key:t.peers.get(t.pubs.get(to))?.key, tag:tcTag(tcMe(), to), l:t.out.filter(x => x.to.includes(to)).map(x => [x.n, x.t])})).filter(x => x.key && x.l.length);
+  for (const x of jobs) {
+    const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData:x.tag}, x.key, enc8.encode(JSON.stringify(x.l))));
+    m[x.to] = b64([...iv, ...c]);
+  }
+  if (tcOf() !== t || job !== t.job) return;
+  t.wire = {k:t.pub, m}; dis();
+}
+async function tcHear(from, c){
+  try {
+    const t = tcOf(); if (!t?.pub || !tcIn() || typeof c?.k !== 'string' || c.k.length > 100 || !tcPeers().includes(from)) return;
+    let p = t.peers.get(c.k);
+    if (!p) { if (t.peers.size >= 40) return; t.peers.set(c.k, p = {key:null, last:0, done:'', hits:[]}); p.key = await tcKey(t, c.k); }
+    if (!p.key || !tcIn() || tc !== t) return;
+    if (t.pubs.get(from) !== c.k) { t.pubs.set(from, c.k); if (t.out.length) tcSeal(); }
+    const box = c.m?.[tcMe()], game = tcGame(); if (typeof box !== 'string' || box.length > 4500 || box === p.done) return;
+    const u = un64(box), l = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:u.slice(0,12), additionalData:tcTag(from, tcMe())}, p.key, u.slice(12))));
+    if (!tcIn() || tc !== t || tcGame() !== game || !Array.isArray(l)) return;
+    p.done = box;
+    for (const [n, x] of l.slice(0, TC.out)) {
+      if (!Number.isSafeInteger(n) || n <= p.last) continue;
+      const now = Date.now(); p.hits = p.hits.filter(h => now - h < 10000); if (p.hits.length >= TC.max) { p.done = ''; break; } // trop de messages d'un coup : la suite attendra
+      p.hits.push(now); p.last = n; const txt = tcClean(x); if (txt && !t.mute) tcAdd(M.s.P.find(q => q.id === from).n, txt);
+    }
+  } catch {} // illisible, falsifié ou d'une autre partie : ignoré
+}
+function tcSend(){
+  const t = tcOf(), x = tcClean($('tcI').value); if (!x || !tcIn() || !t.pub || Date.now() - t.sent < TC.gap) return;
+  t.sent = Date.now(); t.out = [...t.out, {n:++t.n, t:x, to:tcPeers()}].slice(-TC.out); $('tcI').value = ''; $('tcS').disabled = true; setTimeout(() => { $('tcS').disabled = false; }, TC.gap);
+  tcAdd('', x); tcSeal();
+}
+/* affichage : toujours en texte brut, jamais en HTML, et sans lien cliquable */
+let tcPopT = 0, tcFrom = null;
+function tcAdd(who, x){ // who vide : c'est moi
+  tc.log.push({who, x}); if (tc.log.length > TC.log) tc.log.shift(); tcList(); if (!who || !$('tchat').hidden) return;
+  tc.unread++; tcBadge(); const r = S.vue === 'jeu' && S.r; if (r && !r.fini && !r.envoye) return; // en pleine recherche : la pastille suffit
+  const [b, s] = $('tcPop').children; b.textContent = who; s.textContent = x; $('tcPop').hidden = false; clearTimeout(tcPopT); tcPopT = setTimeout(tcHush, 4500);
+}
+function tcHush(){ clearTimeout(tcPopT); $('tcPop').hidden = true; for (const e of $('tcPop').children) e.textContent = ''; }
+function tcList(){
+  $('tcL').replaceChildren(...(tc?.log || []).map(({who, x}) => { const li = document.createElement('li'); li.dir = 'auto'; if (who) { const b = document.createElement('b'); b.textContent = who; li.append(b); } else li.className = 'me'; li.append(x); return li; }));
+  $('tcL').scrollTop = 1e6; $('tcM').textContent = tc?.mute ? 'Réactiver' : 'Couper'; $('tcM').setAttribute('aria-pressed', !!tc?.mute);
+  $('tcN').textContent = tc?.mute ? 'Tchat coupé : tu ne reçois plus les messages.' : 'Réservé aux joueurs de la partie. Rien n’est enregistré : tout s’efface à la partie suivante ou quand tu quittes.';
+}
+function tcBadge(){ const on = tcIn(), n = on ? tc.unread : 0; for (const e of document.querySelectorAll('.tcb')) { const b = e.lastElementChild; e.hidden = !on; b.hidden = !n; b.textContent = n > 9 ? '9+' : n; e.setAttribute('aria-label', n ? `Tchat, ${n} non lu${n > 1 ? 's' : ''}` : 'Tchat'); } }
+function tcShut(){ tcHush(); if ($('tchat').hidden) return; if ($('tchat').contains(document.activeElement)) document.activeElement.blur(); $('tchat').hidden = true; }
+function tcShow(e){ if (!tcIn()) return; tcFrom = e?.currentTarget; tcHush(); tc.unread = 0; tcBadge(); $('tchat').hidden = false; tcList(); if (matchMedia('(pointer:fine)').matches) $('tcI').focus({preventScroll:true}); }
+for (const b of document.querySelectorAll('.tcb')) b.addEventListener('click', e => $('tchat').hidden ? tcShow(e) : tcShut());
+$('tcPop').addEventListener('click', tcShow);
+$('tcX').addEventListener('click', () => { tcShut(); if (tcFrom?.offsetParent) tcFrom.focus({preventScroll:true}); });
+$('tcM').addEventListener('click', () => { if (tcOf()) { tc.mute = !tc.mute; tcList(); } });
+$('tcF').addEventListener('submit', e => { e.preventDefault(); tcSend(); });
+$('tcS').addEventListener('pointerdown', e => e.preventDefault()); // garde le clavier ouvert
+$('tchat').addEventListener('keydown', e => { if (e.key === 'Escape') $('tcX').click(); });
+if (window.visualViewport) { // au-dessus du clavier du téléphone
+  const fit = () => { const v = visualViewport, st = document.documentElement.style; st.setProperty('--kb', Math.max(0, innerHeight - v.height - v.offsetTop) + 'px'); st.setProperty('--vh', v.height + 'px'); };
+  visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); fit();
+}
+
 /* ---------- branchements ---------- */
 const clic = (id, f) => $(id).addEventListener('click', f);
 async function copie(b, txt, ok){ try { await navigator.clipboard.writeText(txt); b.textContent = ok; } catch { b.textContent = 'Copie impossible ici'; } }
@@ -529,7 +632,7 @@ for (const d of document.querySelectorAll('.avance')) { // mêmes réglages en s
 }
 function peintTechn(){ const v = techn(); for (const i of document.querySelectorAll('.avance input')) { i.checked = v[i.dataset.k]; i.nextElementSibling.lastElementChild.textContent = nb(T.filter(t => t.k === i.dataset.k).length) + ' dans la collection'; } }
 $('avecInd').checked = boite.lit('ind', true); $('avecInd').addEventListener('change', e => boite.met('ind', e.target.checked));
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && S.vue === 'jeu' && !e.target.closest?.('button,a')) (S.r?.fini ? $('suite') : $('valider')).click(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && S.vue === 'jeu' && !e.target.closest?.('button,a,#tchat')) (S.r?.fini ? $('suite') : $('valider')).click(); });
 addEventListener('hashchange', () => { const c = codeUrl(); if (T.length && c && c !== (N || M)?.code) { N?.lien?.ferme(); N = null; fermeSalon(true); prepare(c); } });
 new MutationObserver(() => fond?.redraw()).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => fond?.redraw());

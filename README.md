@@ -16,3 +16,7 @@ Pour essayer en local : `python3 -m http.server`, puis http://localhost:8000.
 Le code de GeoPainter est un logiciel libre sous licence GNU AGPL v3 ou ultérieure, © 2026 elias75015 : voir [LICENSE](LICENSE). Une version modifiée mise en ligne doit donc donner accès à son code source.
 
 Les bibliothèques et les données tierces gardent leur propre licence, détaillée dans [LICENCES-TIERS.txt](LICENCES-TIERS.txt). Les images des tableaux ne font pas partie du dépôt.
+
+## Tchat du salon
+
+Réservé aux joueurs de la partie. Les messages sont chiffrés de joueur à joueur avec des clés à usage unique, en plus du chiffrement de la partie. Ils ne sont enregistrés nulle part et s'effacent à la partie suivante ou au départ. Ils s'affichent en texte brut, 120 caractères au plus.
