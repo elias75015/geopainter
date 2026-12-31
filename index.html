@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://upload.wikimedia.org; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://mqtt.eclipseprojects.io:443; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GeoPainter</title>
-<meta name="description" content="Un paysage peint, une carte du monde : retrouve l’endroit que le peintre avait sous les yeux. Seul ou en duel.">
+<meta name="description" content="Un paysage peint, une carte du monde : retrouve l’endroit que le peintre avait sous les yeux. Seul ou à plusieurs.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icone-180.png">
@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#571318" media="(prefers-color-scheme:dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="GeoPainter">
-<meta property="og:description" content="Un paysage peint, une carte du monde : retrouve l’endroit que le peintre avait sous les yeux. Seul ou en duel.">
+<meta property="og:description" content="Un paysage peint, une carte du monde : retrouve l’endroit que le peintre avait sous les yeux. Seul ou à plusieurs.">
 <meta property="og:url" content="https://elias75015.github.io/geopainter/">
 <meta property="og:image" content="https://elias75015.github.io/geopainter/icone-512.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gloock&display=swap">
@@ -76,7 +76,7 @@ button:disabled{opacity:.55;cursor:default}
 #appli ol{margin:0;padding-inline-start:24px;display:grid;gap:8px}
 #appli .corps>*{max-width:560px}
 
-/* duel : salon */
+/* à plusieurs */
 .haut{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px}
 #net .mur{padding-bottom:26px}
 #net h1{font-size:clamp(34px,9vw,54px)}
@@ -186,7 +186,7 @@ button:disabled{opacity:.55;cursor:default}
   <div class="w">
     <p id="charge">Accrochage des tableaux…</p>
     <div id="menu" hidden>
-      <div class="jouer"><button class="b1" id="solo">Jouer seul<span>10 tableaux, 30 secondes chacun</span></button><button class="b2" id="duel">Mode duel<span>2 joueurs, les mêmes tableaux</span></button><button class="b2" id="salon">Mode salon<span>2 à 6 joueurs, les mêmes tableaux</span></button></div>
+      <div class="jouer"><button class="b1" id="solo">Jouer seul<span>10 tableaux, 30 secondes chacun</span></button><button class="b2" id="salon">Jouer à plusieurs<span>2 à 6 joueurs, les mêmes tableaux</span></button></div>
       <button class="lien" id="reprise" hidden></button>
       <label class="opt" for="avecInd"><input type="checkbox" id="avecInd" checked><span>Indices disponibles<small>Artiste : −200 points. Titre et date : −400 points.</small></span></label>
       <details class="avance"><summary>Options avancées</summary><p class="petit">Les peintures sont toujours là. Choisis ce qui s’y ajoute.</p></details>
@@ -204,13 +204,13 @@ button:disabled{opacity:.55;cursor:default}
 </main>
 
 <main id="net" hidden>
-  <div class="mur"><div class="w"><div class="haut"><button class="lien" id="netRet">Retour</button><button class="tcb" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Tchat<b hidden></b></button></div><h1 id="netT">Mode duel</h1><p id="netL">Les mêmes dix tableaux pour vous deux, 30 secondes chacun. Le meilleur total gagne.</p><div id="code" hidden></div></div></div>
+  <div class="mur"><div class="w"><div class="haut"><button class="lien" id="netRet">Retour</button><button class="tcb" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Tchat<b hidden></b></button></div><h1 id="netT">Jouer à plusieurs</h1><p id="netL">De 2 à 6 joueurs, les mêmes dix tableaux pour tous, 30 secondes chacun. Le meilleur total gagne.</p><div id="code" hidden></div></div></div>
   <div class="w">
     <div class="form" id="prep">
       <label for="nom">Ton prénom<input class="champ" id="nom" maxlength="14" autocomplete="given-name"></label>
-      <label class="opt" for="indDuel" id="indDuelL"><input type="checkbox" id="indDuel" checked><span>Indices disponibles<small>Artiste : −200 points. Titre et date : −400 points.</small></span></label>
-      <details class="avance" id="avDuel"><summary>Options avancées</summary><p class="petit">Les peintures sont toujours là. Choisis ce qui s’y ajoute.</p></details>
-      <button class="b1" id="creer">Créer un duel</button>
+      <label class="opt" for="indNet" id="indNetL"><input type="checkbox" id="indNet" checked><span>Indices disponibles<small>Artiste : −200 points. Titre et date : −400 points.</small></span></label>
+      <details class="avance" id="avNet"><summary>Options avancées</summary><p class="petit">Les peintures sont toujours là. Choisis ce qui s’y ajoute.</p></details>
+      <button class="b1" id="creer">Créer une partie</button>
       <div class="join"><label for="recu">Code reçu<input class="champ" id="recu" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="b2" id="rejoindre">Rejoindre</button></div>
     </div>
     <div class="form" id="attente" hidden><ul id="joueurs" hidden></ul><p class="petit" id="regl" hidden></p><button class="b1" id="lancer" hidden></button><button class="b1" id="partage">Copier le lien</button><p id="lien"></p></div>

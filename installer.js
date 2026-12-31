@@ -22,7 +22,7 @@ function peins(){
 }
 function ouvre(){ peins(); el('appli').hidden = false; document.documentElement.style.overflow = 'hidden'; el('appli').scrollTop = 0; el('appX').focus({preventScroll:true}); }
 function ferme(){ el('appli').hidden = true; document.documentElement.style.overflow = ''; if (location.hash === '#installer') history.replaceState(null, '', location.pathname + location.search); }
-const depuisLien = () => location.hash === '#installer' && !installee ? ouvre() : ferme(); // un lien de duel passe devant l'écran d'installation
+const depuisLien = () => location.hash === '#installer' && !installee ? ouvre() : ferme(); // un lien d'invitation passe devant l'écran d'installation
 async function installe(){
   const d = demande; if (!d) return ouvre();
   demande = null; await d.prompt(); if ((await d.userChoice).outcome === 'accepted') fait = true; peins();

@@ -1,6 +1,6 @@
 // GeoPainter. Copyright (C) 2026 elias75015. SPDX-License-Identifier: AGPL-3.0-or-later
 {
-const SECS = 30, TOURS = 10, PAUSE = 30; // PAUSE : passage automatique au tableau suivant, en duel
+const SECS = 30, TOURS = 10, PAUSE = 30; // PAUSE : passage automatique au tableau suivant, à plusieurs
 const PRIX = [200, 400], PRES = 25, PORTEE = 1200;
 
 /* Points d'un tableau : la distance d'abord, puis le temps, puis les indices. */
@@ -80,7 +80,7 @@ function ouvreCarte(){
 }
 function pose(p){
   const r = S.r; r.la = p.lat; r.lo = ((p.lng + 180) % 360 + 360) % 360 - 180;
-  if (moi) moi.setLatLng(p); else { moi = L.marker(p, {icon:epingle(COUL[N ? N.moi : M ? monRang() : 0]), draggable:true, keyboard:false}).addTo(traces); moi.on('dragend', () => { if (S.r === r && !r.fini && !r.envoye) pose(moi.getLatLng()); }); }
+  if (moi) moi.setLatLng(p); else { moi = L.marker(p, {icon:epingle(COUL[M ? monRang() : 0]), draggable:true, keyboard:false}).addTo(traces); moi.on('dragend', () => { if (S.r === r && !r.fini && !r.envoye) pose(moi.getLatLng()); }); }
   $('valider').disabled = false; $('valider').textContent = 'Valider'; gardeTour();
 }
 function vueMonde(){ traces.clearLayers(); moi = null; carte.setView([28, 12], carte.getSize().x > 700 ? 2 : 1, {animate:false}); }
@@ -98,8 +98,8 @@ function corrige(t, reps){
   carte.invalidateSize({pan:false}); carte.fitBounds(L.latLngBounds(pts), {padding:[46, 50], maxZoom:7, animate:false});
 }
 
-/* ---------- un tableau : commun au solo, au duel et au salon ---------- */
-const cleTour = () => N ? [N.code, N.s.n, N.s.i].join() : M ? [M.code, M.s.id, M.s.i].join() : 'solo';
+/* ---------- un tableau : commun au jeu seul et au salon ---------- */
+const cleTour = () => M ? [M.code, M.s.id, M.s.i].join() : 'solo';
 const gardeTour = () => { const r = S.r; try { sessionStorage.setItem('geopainter-tour', JSON.stringify({k:cleTour(), id:r.t.id, fin:r.fin, la:r.la, lo:r.lo, h:r.h})); } catch {} };
 function litTour(id){ try { const x = JSON.parse(sessionStorage.getItem('geopainter-tour')); return x && x.k === cleTour() && x.id === id && x.fin ? x : null; } catch { return null; } }
 function ouvreTour(id, indices){
@@ -109,16 +109,16 @@ function ouvreTour(id, indices){
   $('valider').disabled = true; $('valider').textContent = 'Place ton repère sur la carte';
   const im = $('img'); im.style.visibility = 'hidden'; $('imgE').hidden = false; $('imgE').textContent = 'Chargement du tableau…';
   const vieux = litTour(id); clearInterval(tic); horloge();
-  // le chrono part quand le tableau est visible, ou après une attente de 8 s en duel et 20 s en solo
+  // le chrono part quand le tableau est visible, ou après une attente de 8 s en salon et 20 s en solo
   const part = ok => { if (S.r !== r || r.fin) return; r.fin = vieux?.fin || Date.now() + SECS*1000; if (vieux) { r.h = indices ? vieux.h : 0; peintIndices(); if (vieux.la != null) pose({lat:vieux.la, lng:vieux.lo}); } gardeTour(); tic = setInterval(horloge, 100); if (!ok) $('imgE').textContent = 'Le tableau tarde à arriver…'; };
   im.onload = () => { if (S.r !== r) return; im.style.visibility = ''; $('imgE').hidden = true; part(true); };
   im.onerror = () => {
     if (S.r !== r || r.fini) return;
     if (!r.repli && !/\.tiff?$/i.test(t.f)) { r.repli = true; im.src = fichier(t); return; }
-    if (!N && !M && !r.fin && (S.echecs = (S.echecs || 0) + 1) <= 5) { const autre = tirage().find(x => !S.ids.includes(x)); if (autre) { S.ids[S.i] = autre; return ouvreTour(autre, indices); } }
+    if (!M && !r.fin && (S.echecs = (S.echecs || 0) + 1) <= 5) { const autre = tirage().find(x => !S.ids.includes(x)); if (autre) { S.ids[S.i] = autre; return ouvreTour(autre, indices); } }
     $('imgE').textContent = 'Le tableau n’a pas pu être chargé. Vérifie ta connexion.'; part(true);
   };
-  im.src = image(t); setTimeout(part, N || M ? 8000 : 20000, false);
+  im.src = image(t); setTimeout(part, M ? 8000 : 20000, false);
 }
 function horloge(){
   const r = S.r; if (!r) return; const reste = !r.fin ? SECS*1000 : r.fini || r.envoye ? SECS*1000 - (r.ms ?? SECS*1000) : Math.max(0, r.fin - Date.now());
@@ -134,32 +134,30 @@ function indice(bit){ const r = S.r; if (!r || r.fini || r.envoye || !r.indices 
 function valide(){
   const r = S.r; if (!r || r.fini || r.envoye || !r.fin) return;
   r.ms = Math.min(SECS*1000, Math.max(0, SECS*1000 - (r.fin - Date.now()))); loupe(false);
-  if (N || M) { r.envoye = true; clearInterval(tic); horloge(); peintIndices(); $('valider').disabled = true; if (moi) moi.dragging.disable(); }
+  if (M) { r.envoye = true; clearInterval(tic); horloge(); peintIndices(); $('valider').disabled = true; if (moi) moi.dragging.disable(); }
   if (M) { const d = x => x == null ? null : Math.round(x*1e4)/1e4; attendSalon(); return agis({rep:[d(r.la), d(r.lo), Math.round(r.ms), r.h]}); }
-  if (N) { attendAutre(); return faire({t:'rep', la:r.la, lo:r.lo, ms:Math.round(r.ms), h:r.h}); }
   r.km = r.la == null ? null : km(r.la, r.lo, r.t); r.pts = points(r.km, r.ms, r.h); r.fini = true; clearInterval(tic);
   S.res.push({id:r.t.id, la:r.la, lo:r.lo, km:r.km, ms:r.ms, h:r.h, pts:r.pts}); revele(r.t, [{...S.res[S.i], i:0}]);
 }
 const detail = x => x.km == null ? 'Aucun repère posé' : `${dist(x.km)} en ${Math.max(1, Math.round(x.ms/1000))} s` + (x.h ? `, ${[x.h & 1 ? 'peintre' : '', x.h & 2 ? 'titre' : ''].filter(Boolean).join(' et ')} demandé${x.h === 3 ? 's' : ''}` : '');
 function revele(t, reps){
   $('ctl').hidden = true; $('rep').hidden = false; $('bas').scrollTop = 0; entete(); horloge();
-  const E = (N || M)?.s; $('gain').className = M ? 'rangs' : '';
+  const E = M?.s; $('gain').className = M ? 'rangs' : '';
   $('gain').innerHTML = M ? [...reps].sort((a, b) => b.pts - a.pts).map(x => `<p>${pastille(x.i)}<b>${esc(x.nom)}</b><span>${court(x)}</span><strong>+${nb(x.pts)}</strong></p>`).join('') : reps.map(x => `<div>${x.nom ? esc(x.nom) + '<br>' : ''}<b>+${nb(x.pts)}</b><br>${detail(x)}</div>`).join('');
   $('rT').textContent = lieu(t); $('rL').textContent = `« ${t.t} », ${t.a}${t.y ? `, ${t.y}` : ''}${t.k ? ` (${TECHN[t.k].toLowerCase()})` : ''}`; $('rS').innerHTML = sources(t); boutonEcarte(t.id);
   $('suite').disabled = false; $('suite').textContent = (E || S).i + 1 < TOURS ? 'Tableau suivant' : 'Voir le résultat';
   corrige(t, reps); const n = (E || S).ids[(E || S).i + 1]; if (n) new Image().src = image(parId.get(n));
 }
 function entete(){
-  const i = ((N || M)?.s || S).i; $('vs').hidden = !N && !M; $('vs').className = M ? 'tous' : ''; $('jeu').classList.toggle('vu', !!M && M.s.ph === 'vu');
+  const i = (M?.s || S).i; $('vs').hidden = !M; $('vs').className = M ? 'tous' : ''; $('jeu').classList.toggle('vu', !!M && M.s.ph === 'vu');
   if (M) { $('pts').textContent = `${i + 1}/${TOURS}`; $('vs').innerHTML = M.jetons = jetons(); return; }
-  if (N) { $('pts').textContent = `${i + 1}/${TOURS}`; $('vs').innerHTML = N.s.noms.map((n, j) => `<span>${esc(n)} : ${nb(total(j))}</span>`).join(''); }
-  else $('pts').textContent = `${i + 1}/${TOURS} · ${nb(S.res.reduce((a, x) => a + x.pts, 0))}`;
+  $('pts').textContent = `${i + 1}/${TOURS} · ${nb(S.res.reduce((a, x) => a + x.pts, 0))}`;
 }
 function loupe(oui){ const d = $('loupe'); if (!oui) { d.classList.remove('grand'); if (d.open) d.close(); return; } if ($('img').style.visibility) return; d.firstElementChild.src = $('img').src; d.classList.remove('grand'); d.showModal(); }
 
 /* ---------- solo ---------- */
-function solo(){ N = null; const ids = tirage(); retiens(ids); S = {vue:'jeu', ids, i:0, res:[], ind:$('avecInd').checked}; try { sessionStorage.removeItem('geopainter-tour'); } catch {} ouvreTour(ids[0], S.ind); }
-function suite(){ if (N) return pret(); if (M) return pretSalon(); if (++S.i < TOURS) ouvreTour(S.ids[S.i], S.ind); else finSolo(); }
+function solo(){ const ids = tirage(); retiens(ids); S = {vue:'jeu', ids, i:0, res:[], ind:$('avecInd').checked}; try { sessionStorage.removeItem('geopainter-tour'); } catch {} ouvreTour(ids[0], S.ind); }
+function suite(){ if (M) return pretSalon(); if (++S.i < TOURS) ouvreTour(S.ids[S.i], S.ind); else finSolo(); }
 function finSolo(){
   clearInterval(tic); S.r = null; montre('fin'); $('podium').hidden = true; const s = S.res.reduce((a, x) => a + x.pts, 0), k = S.ind ? 'avec' : 'sans', rec = boite.lit('record', {}), mieux = !S.note && s > (rec[k] || 0);
   if (mieux) { rec[k] = s; boite.met('record', rec); } S.note = true;
@@ -171,7 +169,7 @@ const ligne = (t, droite = '') => `<li><img src="${image(t, 250)}" alt="" loadin
 
 /* ---------- accueil et collection ---------- */
 function accueil(){
-  clearInterval(tic); N = null; S = {vue:'accueil'}; montre('accueil'); const r = boite.lit('record', {});
+  clearInterval(tic); S = {vue:'accueil'}; montre('accueil'); const r = boite.lit('record', {});
   $('record').textContent = r.avec || r.sans ? 'Record : ' + [r.avec ? `${nb(r.avec)} avec indices` : '', r.sans ? `${nb(r.sans)} sans indices` : ''].filter(Boolean).join(', ') + '.' : ''; offreReprise();
 }
 let montres = 0, filtre = [];
@@ -180,26 +178,19 @@ function collection(){ S = {vue:'coll'}; montre('coll'); $('collT').textContent 
 function cherche(){ const q = plat($('cherche').value).trim(); filtre = T.filter(t => !q || plat([t.t, t.a, t.p, t.c, t.y, TECHN[t.k] || 'Peinture'].join(' ')).includes(q)); montres = 0; $('collL').innerHTML = ''; $('collN').textContent = `${nb(filtre.length)} tableau${filtre.length > 1 ? 'x' : ''}`; encoreColl(); }
 function encoreColl(){ $('collL').insertAdjacentHTML('beforeend', filtre.slice(montres, montres += 40).map(t => ligne(t)).join('')); $('plus').hidden = montres >= filtre.length; }
 
-/* ---------- duel ----------
-   Même principe que « Deux maillots, un joueur » : l'hôte tient l'état officiel N.s et le diffuse en entier
-   à chaque changement ; l'invité renvoie sa dernière action, numérotée. Une coupure se répare toute seule. */
-let N = null, M = null, minuteur = 0; // N : duel, M : salon
+/* ---------- codes d'invitation et connexion ---------- */
+let M = null; // M : le salon en cours
 const LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', CODE_N = 8;
 const jeton = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => LETTRES[x % LETTRES.length]).join('');
 const joli = c => c.slice(0, 4) + '-' + c.slice(4), litCode = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, ''), bonCode = c => c.length === CODE_N && [...c].every(x => LETTRES.includes(x));
-const codeUrl = () => { const c = litCode(location.hash.match(/^#(?:duel|salon)-([A-Za-z0-9-]{8,9})$/)?.[1] || ''); return bonCode(c) ? c : ''; };
+const codeUrl = () => { const c = litCode(location.hash.match(/^#salon-([A-Za-z0-9-]{8,9})$/)?.[1] || ''); return bonCode(c) ? c : ''; };
 const ancre = h => { try { history.replaceState(null, '', h || location.pathname + location.search); } catch {} };
 const propre = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 14);
-const pid = boite.lit('pid', null) || jeton(16); boite.met('pid', pid);
-const deSalon = c => c[0] === 'S'; // les codes de salon commencent par S, ceux de duel jamais
-const nouveauCode = grp => { let c; do c = jeton(CODE_N); while (deSalon(c)); return grp ? 'S' + c.slice(1) : c; };
-const adresse = code => location.href.split('#')[0] + (deSalon(code) ? '#salon-' : '#duel-') + code;
-const total = j => N.s.res.reduce((a, x) => a + (x[j]?.pts || 0), 0);
-const autre = () => N.s.noms[1 - N.moi] || 'ton ami';
+const adresse = code => location.href.split('#')[0] + '#salon-' + code;
 function etat(t, err){ $('etat').textContent = t; $('etat').classList.toggle('err', !!err); }
 
 /* Relais MQTT publics, en WebSocket chiffré, comme « Deux maillots ». On parle à tous à la fois : un seul suffit.
-   Tout y passe chiffré (AES-GCM). La clé et l'adresse du duel viennent du code d'invitation, qui n'est jamais envoyé.
+   Tout y passe chiffré (AES-GCM). La clé et l'adresse du salon viennent du code d'invitation, qui n'est jamais envoyé.
    Un message illisible, trop gros ou rejoué est ignoré. */
 const RELAIS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
 async function coffre(code){
@@ -223,115 +214,20 @@ async function coffre(code){
 async function chargeMqtt(){
   if (!window.mqtt) await new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'mqtt.min.js'; s.onload = ok; s.onerror = () => non(Error('script')); document.head.append(s); });
 }
-async function salle(code, hote, recoit, statut){
-  await chargeMqtt();
-  const C = await coffre(code), moi_ = C.sujet + (hote ? '/h' : '/g'), lui = C.sujet + (hote ? '/g' : '/h'), sid = jeton(12);
-  let sortie = null, n = 0, entendu = 0, de = '', dernier = '', relie = false;
-  const envoi = async () => { if (!sortie) return; const t = await C.ferme({sid, n:++n, o:sortie}, moi_); for (const c of liens) if (c.connected) c.publish(moi_, t); };
-  const liens = RELAIS.map(url => {
-    const c = window.mqtt.connect(url, {clientId:'gp-' + jeton(16), clean:true, keepalive:30, connectTimeout:8000, reconnectPeriod:2500});
-    c.on('connect', () => { if (!relie) { relie = true; statut(hote ? 'En attente de ton ami…' : 'Connexion au duel…'); } c.subscribe(lui, envoi); });
-    c.on('error', () => {});
-    c.on('message', async (_, brut) => {
-      const m = await C.ouvre(brut, lui); if (!m) return;
-      if (hote && N?.s.g && m.o.pid !== N.s.g) return; // un troisième joueur : ignoré
-      const retour = m.sid !== de || !entendu, t = JSON.stringify(m.o); de = m.sid; entendu = Date.now();
-      if (retour) envoi(); if (retour || t !== dernier) { dernier = t; recoit(m.o); }
-    });
-    return c;
-  });
-  const pouls = setInterval(() => { envoi(); if (entendu && Date.now() - entendu > 14000) { entendu = 0; recoit(null); } }, 4000);
-  const lent = setTimeout(() => { if (!relie) statut('Connexion difficile. Vérifie ton réseau, l’essai continue…', true); }, 9000);
-  const reveil = () => { if (!document.hidden) { for (const c of liens) if (!c.connected) c.reconnect(); envoi(); } };
-  document.addEventListener('visibilitychange', reveil);
-  return {met:o => { sortie = o; envoi(); }, ferme:() => { clearInterval(pouls); clearTimeout(lent); document.removeEventListener('visibilitychange', reveil); liens.forEach(c => c.end(true)); }};
+function prepare(code){ // code : invitation reçue
+  S = {vue:'net'}; clearInterval(tic); montre('net'); $('prep').hidden = false; $('attente').hidden = $('code').hidden = $('joueurs').hidden = $('regl').hidden = $('lancer').hidden = true; $('netL').hidden = false; $('partage').className = 'b1';
+  $('netT').textContent = code ? 'Rejoins le salon' : 'Jouer à plusieurs'; $('nom').value = boite.lit('nom', ''); $('recu').value = code ? joli(code) : ''; etat('');
+  $('indNet').checked = boite.lit('ind', true); $('indNetL').hidden = $('avNet').hidden = !!code; $('creer').hidden = !!code; $('rejoindre').className = code ? 'b1' : 'b2';
 }
-function prepare(code, grp){ // code : invitation reçue ; grp : salon plutôt que duel
-  if (code) grp = deSalon(code); S = {vue:'net', grp}; clearInterval(tic); montre('net'); $('prep').hidden = false; $('attente').hidden = $('code').hidden = $('joueurs').hidden = $('regl').hidden = $('lancer').hidden = true; $('netL').hidden = false; $('partage').className = 'b1';
-  $('netL').textContent = grp ? 'De 2 à 6 joueurs, les mêmes dix tableaux pour tous, 30 secondes chacun. Le meilleur total gagne.' : 'Les mêmes dix tableaux pour vous deux, 30 secondes chacun. Le meilleur total gagne.';
-  $('netT').textContent = code ? (grp ? 'Rejoins le salon' : 'Rejoins le duel') : grp ? 'Mode salon' : 'Mode duel'; $('creer').textContent = grp ? 'Créer un salon' : 'Créer un duel'; $('nom').value = boite.lit('nom', ''); $('recu').value = code ? joli(code) : ''; etat('');
-  $('indDuel').checked = boite.lit('ind', true); $('indDuelL').hidden = $('avDuel').hidden = !!code; $('creer').hidden = !!code; $('rejoindre').className = code ? 'b1' : 'b2';
+function rejoint(c){ ouvreSalon(c, false, [onglet.lit(), boite.lit('salon', null)].find(d => d?.code === c && Date.now() - d.le < 72e5)); }
+function offreReprise(){ // pendant deux heures
+  const d = boite.lit('salon', null), b = $('reprise'); b.hidden = !(d && bonCode(d.code) && Date.now() - d.le < 72e5); if (b.hidden) return;
+  b.textContent = `Reprendre le salon ${joli(d.code)}`; b.onclick = () => { prepare(d.code); $('nom').value = d.nom; ouvreSalon(d.code, false, d); };
 }
-function rejoint(c){ if (!deSalon(c)) return connecte(false, c); const d = [onglet.lit(), boite.lit('salon', null)].find(d => d?.code === c && Date.now() - d.le < 72e5); ouvreSalon(c, false, d); }
-async function connecte(hote, code, garde){
-  const nom = propre($('nom').value) || garde?.nom || (hote ? 'Joueur 1' : 'Joueur 2'); boite.met('nom', nom); N?.lien?.ferme(); fermeSalon(true);
-  const ici = N = {hote, moi:hote ? 0 : 1, code, nom, k:0, a:null, s:garde?.s || {n:0, ph:'attente', k:0, g:'', noms:[nom, ''], ind:$('indDuel').checked ? 1 : 0, ids:[], i:0, f:[null, null], res:[], ok:[0, 0]}};
-  ancre('#duel-' + code); $('prep').hidden = true; $('attente').hidden = !hote; $('code').hidden = false; $('code').textContent = joli(code); $('netL').hidden = true;
-  $('netT').textContent = hote ? 'Envoie ce code à ton ami' : 'Duel'; $('lien').textContent = adresse(code); $('partage').textContent = navigator.share ? 'Partager le lien' : 'Copier le lien'; etat(hote ? 'En attente de ton ami…' : 'Connexion au duel…');
-  try {
-    const l = await salle(code, hote, m => { if (N !== ici) return; try { m ? recu(m) : absent(true); } catch (e) { console.warn('message ignoré', e); } }, (t, e) => { if (N === ici) { etat(t, e); } });
-    if (N !== ici) return l.ferme(); N.lien = l; envoie(); if (hote && N.s.ph !== 'attente') change();
-    if (!hote) setTimeout(() => { if (N === ici && !N.vu) etat('Personne avec ce code pour l’instant. Vérifie-le, ou attends que ton ami ouvre le duel.', true); }, 9000);
-  } catch { if (N !== ici) return; N = null; prepare(hote ? '' : code); etat('Impossible de lancer la connexion. Recharge la page et réessaie.', true); }
-}
-const envoie = () => N.lien?.met(N.hote ? {hote:1, pid, s:N.s} : {pid, n:N.nom, a:N.a});
-const gardeDuel = () => boite.met('duel', {hote:N.hote, code:N.code, nom:N.nom, s:N.hote ? N.s : null, le:Date.now()});
-function offreReprise(){ // la partie à plusieurs la plus récente, pendant deux heures
-  const d = [boite.lit('duel', null), boite.lit('salon', null)].filter(d => d && bonCode(d.code) && Date.now() - d.le < 72e5).sort((a, b) => b.le - a.le)[0], b = $('reprise'); b.hidden = !d; if (!d) return;
-  const grp = deSalon(d.code); b.textContent = `Reprendre le ${grp ? 'salon' : 'duel'} ${joli(d.code)}`; b.onclick = () => { prepare(d.code); $('nom').value = d.nom; grp ? ouvreSalon(d.code, false, d) : connecte(d.hote, d.code, d); };
-}
-function quitteDuel(){ absent(false); clearTimeout(minuteur); N?.lien?.ferme(); N = null; boite.met('duel', null); ancre(''); accueil(); }
-function absent(oui){ if (N) N.loin = oui; $('off').hidden = !oui || !N?.s.noms[1]; if (oui && N) $('off').textContent = `Connexion perdue avec ${autre()}. Le duel reprendra à son retour.`; }
 
 // l'état vient du réseau : on ne garde que des valeurs attendues
 const borne = (x, a, b) => Number.isFinite(+x) ? Math.min(b, Math.max(a, +x)) : a;
 function saineRep(x, t){ if (!x || typeof x !== 'object') return null; const pos = Number.isFinite(x.la) && Number.isFinite(x.lo), la = pos ? borne(x.la, -90, 90) : null, lo = pos ? borne(x.lo, -180, 180) : null, ms = borne(x.ms, 0, SECS*1000), h = x.h & 3, d = pos ? km(la, lo, t) : null; return {la, lo, ms, h, km:d, pts:points(d, ms, h)}; }
-function sain(s){
-  if (!s || !['attente', 'jeu', 'vu', 'fin'].includes(s.ph)) return null; const l = x => Array.isArray(x) ? x : [], ids = l(s.ids).filter(x => parId.has(x)).slice(0, TOURS), i = borne(s.i | 0, 0, TOURS - 1);
-  if (s.ph !== 'attente' && ids.length !== TOURS) return null; const res = l(s.res).slice(0, TOURS).map((x, j) => [0, 1].map(q => saineRep(l(x)[q], parId.get(ids[j]))));
-  if (['vu', 'fin'].includes(s.ph) && res.length !== i + 1) return null;
-  return {n:s.n | 0, ph:s.ph, k:borne(s.k | 0, 0, 1e9), g:String(s.g ?? '').slice(0, 20), noms:[propre(s.noms?.[0]) || 'Joueur 1', propre(s.noms?.[1]) || 'Joueur 2'], ind:s.ind ? 1 : 0, ids, i, f:[0, 1].map(q => l(s.f)[q] ? 1 : null), res, ok:[0, 1].map(q => l(s.ok)[q] ? 1 : 0)};
-}
-function recu(m){
-  const s = N.s;
-  if (N.hote) {
-    const p = String(m.pid || '').slice(0, 20); if (!p) return;
-    if (!s.g) { s.g = p; let n = propre(m.n) || 'Joueur 2'; if (n === N.nom) n = n.slice(0, 12) + ' 2'; s.noms = [N.nom, n]; nouvelle(); change(); }
-    if (p !== s.g) return; if (N.loin) { absent(false); envoie(); }
-    if (m.a && m.a.k > s.k) { s.k = m.a.k; agit(1, m.a); change(); }
-  } else {
-    const x = sain(m.s); if (!x) return; N.vu = true;
-    if (x.g && x.g !== pid) { const c = N.code; N.lien?.ferme(); N = null; prepare(c); return etat('Ce duel a déjà deux joueurs.', true); }
-    absent(false); N.k = Math.max(N.k, x.k); N.s = x; if (x.ph !== 'attente') { gardeDuel(); vueDuel(); }
-  }
-}
-function faire(a){ a.n = N.s.n; a.i = N.s.i; if (N.hote) { agit(0, a); change(); } else { N.a = {...a, k:++N.k}; envoie(); } }
-function change(){ N.s = JSON.parse(JSON.stringify(N.s)); envoie(); gardeDuel(); vueDuel(); }
-// règles, chez l'hôte seulement
-function nouvelle(){ const s = N.s; clearTimeout(minuteur); Object.assign(s, {n:s.n + 1, ph:'jeu', ids:tirage(), i:0, f:[null, null], res:[], ok:[0, 0]}); }
-function agit(q, a){
-  const s = N.s; if (a.n !== s.n || a.i !== s.i) return;
-  if (a.t === 'rep' && s.ph === 'jeu' && !s.f[q]) { s.f[q] = saineRep(a, parId.get(s.ids[s.i])); if (s.f[0] && s.f[1]) compte(); }
-  else if (a.t === 'ok' && (s.ph === 'vu' || s.ph === 'fin')) { s.ok[q] = 1; if (s.ok[0] && s.ok[1]) avance(); }
-}
-function compte(){ const s = N.s; clearTimeout(minuteur); s.res.push(s.f); s.f = [null, null]; s.ok = [0, 0]; s.ph = 'vu'; }
-function avance(){ const s = N.s; clearTimeout(minuteur); s.ok = [0, 0]; if (s.ph === 'fin') return nouvelle(); if (s.i + 1 >= TOURS) s.ph = 'fin'; else { s.i++; s.ph = 'jeu'; s.f = [null, null]; } }
-function plusTard(ph, ms, f){ // tant que l'autre est absent, le duel attend
-  clearTimeout(minuteur); const ici = N, i = N.s.i; minuteur = setTimeout(function essai(){ if (N !== ici || N.s.ph !== ph || N.s.i !== i) return; if (N.loin) { minuteur = setTimeout(essai, 2000); return; } f(); change(); }, ms);
-}
-// affichage
-function vueDuel(){
-  const s = N.s, pas = [s.n, s.i, s.ph].join(), neuf = N.pas !== pas; N.pas = pas;
-  if (s.ph === 'jeu') {
-    if (neuf) { if (N.hote) plusTard('jeu', SECS*1000 + 12000, compte); if (!s.i) retiens(s.ids); S = {vue:'jeu'}; ouvreTour(s.ids[s.i], !!s.ind); if (s.f[N.moi]) { S.r.envoye = true; S.r.fin = 1; clearInterval(tic); peintIndices(); } }
-    if (S.r?.envoye) attendAutre(); else if (s.f[1 - N.moi]) $('msg').textContent = `${autre()} a répondu.`; entete();
-  } else if (s.ph === 'vu') {
-    if (neuf) { if (N.hote) plusTard('vu', PAUSE*1000, avance); clearInterval(tic); loupe(false); if (S.vue !== 'jeu') { S = {vue:'jeu'}; montre('jeu'); ouvreCarte(); } const t = parId.get(s.ids[s.i]), x = s.res[s.i]; $('img').src = image(t); $('img').style.visibility = ''; $('imgE').hidden = true; S.r = {t, fini:true, ms:x[N.moi]?.ms, fin:1};
-      N.jusqua = Date.now() + PAUSE*1000; revele(t, x.map((y, q) => ({...(y || {la:null, km:null, pts:0, ms:0, h:0}), nom:s.noms[q], i:q}))); tic = setInterval(boutonPret, 500); } boutonPret();
-  } else if (s.ph === 'fin') { if (neuf) finDuel(); boutonPret(); }
-}
-function attendAutre(){ $('valider').disabled = true; $('valider').textContent = `En attente de ${autre()}…`; $('msg').textContent = ''; }
-function boutonPret(){
-  if (!N) return; const s = N.s, f = s.ph === 'fin', b = f ? $('encore') : $('suite'), mien = s.ok[N.moi] || N.dit === N.pas, r = Math.max(0, Math.ceil((N.jusqua - Date.now())/1000)); b.disabled = !!mien;
-  b.textContent = mien ? `En attente de ${autre()}…` : f ? (s.ok[1 - N.moi] ? `${autre()} veut sa revanche !` : 'Revanche') : (s.i + 1 < TOURS ? 'Tableau suivant' : 'Voir le résultat') + (r ? ` (${r})` : '');
-}
-function pret(){ if (N.dit === N.pas) return; N.dit = N.pas; faire({t:'ok'}); if (N) boutonPret(); }
-function finDuel(){
-  clearInterval(tic); S = {vue:'fin'}; montre('fin'); $('podium').hidden = true; const s = N.s, a = total(N.moi), b = total(1 - N.moi);
-  $('score').textContent = `${nb(a)} – ${nb(b)}`; $('score').style.fontSize = 'clamp(38px,11.5vw,96px)'; $('finT').textContent = a > b ? `Tu gagnes contre ${autre()} !` : a < b ? `${autre()} gagne cette fois.` : `Égalité avec ${autre()}.`; $('copie').textContent = 'Copier le score';
-  $('bilan').innerHTML = s.res.map((x, i) => ligne(parId.get(s.ids[i]), `<em>${nb(x[N.moi]?.pts || 0)}<small>toi</small>${nb(x[1 - N.moi]?.pts || 0)}<small>${esc(autre())}</small></em>`)).join('');
-}
-
 /* ---------- salon : 2 à 6 joueurs ----------
    Même principe que le salon de « Deux maillots, un joueur ». Tout le monde parle sur un même canal. Un joueur, l'hôte,
    tient l'état officiel M.s ; chacun diffuse aussi sa propre action du tableau en cours (M.a), de sorte que si l'hôte
@@ -381,16 +277,16 @@ function gardeSalon(){
 }
 
 async function ouvreSalon(code, cree, garde){
-  const nom = propre($('nom').value) || garde?.nom || 'Joueur'; boite.met('nom', nom); clearTimeout(minuteur); N?.lien?.ferme(); N = null; fermeSalon();
+  const nom = propre($('nom').value) || garde?.nom || 'Joueur'; boite.met('nom', nom); fermeSalon();
   const s0 = garde ? sainSalon(garde.s) : null;
   const ici = M = {code, nom, pid:garde?.pid || jeton(16), s:s0, a:s0 && garde.a || null, x:garde?.x || {f:[]}, vus:new Map(), dern:new Map(), debut:Date.now(), ne:Date.now(), depuis:0, perduA:0, pas:''};
-  if (cree) M.s = {id:jeton(12), ep:1, ver:1, hote:M.pid, ph:'salon', P:[{id:M.pid, n:nom}], ind:$('indDuel').checked ? 1 : 0, tk:Object.entries(techn()).filter(x => x[1]).map(x => x[0]).join(''), ids:[], i:0, f:[0], ok:[0], res:[]};
+  if (cree) M.s = {id:jeton(12), ep:1, ver:1, hote:M.pid, ph:'salon', P:[{id:M.pid, n:nom}], ind:$('indNet').checked ? 1 : 0, tk:Object.entries(techn()).filter(x => x[1]).map(x => x[0]).join(''), ids:[], i:0, f:[0], ok:[0], res:[]};
   ancre('#salon-' + code); tcOpen(ici); cadreSalon(); etat(cree ? '' : 'Connexion au salon…');
   try {
     const l = await canal(code, m => { if (M === ici) try { entend(m); } catch (e) { console.warn('message ignoré', e); } }, (t, e) => { if (M === ici) etat(t, e); });
     if (M !== ici) return l.ferme();
     M.lien = l; M.boucle = setInterval(() => { if (M === ici) battement(); }, 400); dis(); if (M.s) vueSalon();
-  } catch { if (M !== ici) return; M = null; prepare(cree ? '' : code, true); etat('Impossible de lancer la connexion. Recharge la page et réessaie.', true); }
+  } catch { if (M !== ici) return; M = null; prepare(cree ? '' : code); etat('Impossible de lancer la connexion. Recharge la page et réessaie.', true); }
 }
 function fermeSalon(adieu){ if (!M) return; const m = M; M = null; tcSync(); $('off').hidden = true; clearInterval(m.boucle); clearInterval(tic); if (adieu) m.lien?.met({pid:m.pid, bye:1}); setTimeout(() => m.lien?.ferme(), adieu ? 500 : 0); }
 function quitteSalon(){ fermeSalon(true); onglet.met(null); boite.met('salon', null); ancre(''); accueil(); }
@@ -509,7 +405,7 @@ function finSalon(){
   $('podium').hidden = false; $('podium').innerHTML = o.map(i => `<li class="${i === q ? 'moi' : ''}"><em>${1 + o.filter(j => totalS(j) > totalS(i)).length}</em>${pastille(i)}<b>${esc(s.P[i].n)}</b><strong>${nb(totalS(i))}</strong></li>`).join('');
   $('bilan').innerHTML = s.res.map((x, i) => { const m = x.map((y, j) => [y?.pts || 0, j]).filter(y => y[1] !== q).sort((a, b) => b[0] - a[0])[0]; return ligne(parId.get(s.ids[i]), `<em>${nb(x[q]?.pts || 0)}<small>toi</small>${nb(m[0])}<small>${esc(s.P[m[1]].n)}</small></em>`); }).join('');
 }
-const scoreSalon = () => 'GeoPainter, mode salon :\n' + ordre(totalS).map((i, k) => `${k + 1}. ${M.s.P[i].n} ${nb(totalS(i))}`).join('\n');
+const scoreSalon = () => 'GeoPainter, à plusieurs :\n' + ordre(totalS).map((i, k) => `${k + 1}. ${M.s.P[i].n} ${nb(totalS(i))}`).join('\n');
 
 /* ---------- tchat du salon, repris de « Deux maillots » ----------
    Éphémère : les messages ne vivent qu'en mémoire, jamais dans le stockage du navigateur ni dans l'état de la partie,
@@ -615,25 +511,25 @@ if (window.visualViewport) { // au-dessus du clavier du téléphone
 /* ---------- branchements ---------- */
 const clic = (id, f) => $(id).addEventListener('click', f);
 async function copie(b, txt, ok){ try { await navigator.clipboard.writeText(txt); b.textContent = ok; } catch { b.textContent = 'Copie impossible ici'; } }
-clic('solo', () => { $('score').style.fontSize = ''; solo(); }); clic('duel', () => prepare('')); clic('salon', () => prepare('', true)); clic('lancer', lanceSalon); clic('voirColl', collection); clic('collRet', accueil); clic('plus', encoreColl); $('cherche').addEventListener('input', cherche);
-clic('netRet', () => N ? quitteDuel() : M ? quitteSalon() : (ancre(''), accueil())); clic('creer', () => { boite.met('ind', $('indDuel').checked); S.grp ? ouvreSalon(nouveauCode(true), true) : connecte(true, nouveauCode()); });
+clic('solo', () => { $('score').style.fontSize = ''; solo(); }); clic('salon', () => prepare('')); clic('lancer', lanceSalon); clic('voirColl', collection); clic('collRet', accueil); clic('plus', encoreColl); $('cherche').addEventListener('input', cherche);
+clic('netRet', () => M ? quitteSalon() : (ancre(''), accueil())); clic('creer', () => { boite.met('ind', $('indNet').checked); ouvreSalon(jeton(CODE_N), true); });
 clic('rejoindre', () => { const c = litCode($('recu').value); bonCode(c) ? rejoint(c) : etat('Le code compte 8 lettres ou chiffres, sans I, L, O, 0 ni 1.', true); });
 for (const x of ['nom', 'recu']) $(x).addEventListener('keydown', e => { if (e.key === 'Enter') ($('recu').value ? $('rejoindre') : $('creer')).click(); });
-clic('partage', async () => { const code = (N || M).code, url = adresse(code); if (navigator.share) { try { await navigator.share({title:'GeoPainter', text:`Rejoins mon ${N ? 'duel' : 'salon'}, code ${joli(code)}`, url}); } catch {} return; } copie($('partage'), url, 'Lien copié'); });
+clic('partage', async () => { const url = adresse(M.code); if (navigator.share) { try { await navigator.share({title:'GeoPainter', text:`Rejoins mon salon, code ${joli(M.code)}`, url}); } catch {} return; } copie($('partage'), url, 'Lien copié'); });
 clic('h1', () => indice(1)); clic('h2', () => indice(2)); clic('valider', valide); clic('suite', suite); clic('toile', () => loupe(true));
 clic('loupe', () => $('loupe').classList.contains('grand') ? loupe(false) : $('loupe').classList.add('grand'));
-const sors = () => N ? quitteDuel() : M ? quitteSalon() : accueil();
-clic('encore', () => N ? pret() : M ? rejoueSalon() : solo()); clic('retour', sors);
-clic('copie', () => copie($('copie'), M ? scoreSalon() : N ? `GeoPainter : ${N.s.noms[0]} ${nb(total(0))} – ${nb(total(1))} ${N.s.noms[1]}` : `GeoPainter : ${nb(S.res.reduce((a, x) => a + x.pts, 0))} sur 10 000${S.ind ? '' : ', sans indices'}\n` + S.res.map(x => x.pts >= 700 ? '🟩' : x.pts >= 300 ? '🟨' : '🟥').join(''), 'Copié'));
+const sors = () => M ? quitteSalon() : accueil();
+clic('encore', () => M ? rejoueSalon() : solo()); clic('retour', sors);
+clic('copie', () => copie($('copie'), M ? scoreSalon() : `GeoPainter : ${nb(S.res.reduce((a, x) => a + x.pts, 0))} sur 10 000${S.ind ? '' : ', sans indices'}\n` + S.res.map(x => x.pts >= 700 ? '🟩' : x.pts >= 300 ? '🟨' : '🟥').join(''), 'Copié'));
 clic('quitter', () => { const b = $('quitter'); if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Quitter ?'; setTimeout(() => { delete b.dataset.sur; b.textContent = 'Quitter'; }, 3000); return; } delete b.dataset.sur; b.textContent = 'Quitter'; sors(); });
-for (const d of document.querySelectorAll('.avance')) { // mêmes réglages en solo et en duel
+for (const d of document.querySelectorAll('.avance')) { // mêmes réglages seul et à plusieurs
   d.insertAdjacentHTML('beforeend', Object.entries({e:'Estampes', g:'Gravures', d:'Dessins', t:'Tapisseries'}).map(([k, n]) => `<label class="opt"><input type="checkbox" data-k="${k}"><span>${n}<small></small></span></label>`).join(''));
   d.addEventListener('change', e => { const k = e.target.dataset.k; if (k) { boite.met('techn', {...techn(), [k]:e.target.checked}); peintTechn(); } });
 }
 function peintTechn(){ const v = techn(); for (const i of document.querySelectorAll('.avance input')) { i.checked = v[i.dataset.k]; i.nextElementSibling.lastElementChild.textContent = nb(T.filter(t => t.k === i.dataset.k).length) + ' dans la collection'; } }
 $('avecInd').checked = boite.lit('ind', true); $('avecInd').addEventListener('change', e => boite.met('ind', e.target.checked));
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && S.vue === 'jeu' && !e.target.closest?.('button,a,#tchat')) (S.r?.fini ? $('suite') : $('valider')).click(); });
-addEventListener('hashchange', () => { const c = codeUrl(); if (T.length && c && c !== (N || M)?.code) { N?.lien?.ferme(); N = null; fermeSalon(true); prepare(c); } });
+addEventListener('hashchange', () => { const c = codeUrl(); if (T.length && c && c !== M?.code) { fermeSalon(true); prepare(c); } });
 new MutationObserver(() => fond?.redraw()).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => fond?.redraw());
 
@@ -645,8 +541,10 @@ async function depart(){
   } catch (e) { console.error(e); $('charge').textContent = 'Les tableaux n’ont pas pu être chargés. Recharge la page.'; return; }
   $('salle').innerHTML = melange(T).slice(0, 5).map(t => `<img class="cadre" src="${image(t, 500)}" alt="" data-o="${fichier(t)}">`).join('');
   peintTechn();   $('voirColl').textContent = `Voir les ${nb(T.length)} œuvres et leurs sources`; $('charge').hidden = true; $('menu').hidden = false; accueil();
-  const code = codeUrl(), d = boite.lit('duel', null);
-  if (code) { if (d?.code === code && Date.now() - d.le < 72e5) { prepare(code); $('nom').value = d.nom; connecte(d.hote, code, d); } else if (onglet.lit()?.code === code) { prepare(code); rejoint(code); } else prepare(code); return; }
+  const code = codeUrl();
+  try { localStorage.removeItem('geopainter-duel'); localStorage.removeItem('geopainter-pid'); } catch {} // restes de l'ancien mode duel
+  if (code) { prepare(code); if (onglet.lit()?.code === code) rejoint(code); }
+  else if (/^#duel-/.test(location.hash)) { ancre(''); prepare(''); etat('Ce lien vient de l’ancien mode duel. Crée une partie et envoie le nouveau lien à ton ami.', true); }
 }
 depart();
 }
