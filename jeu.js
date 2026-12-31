@@ -65,7 +65,7 @@ const COUL = ['#1f4fd1', '#c2410c'], VRAI = '#0d6b52';
 let fond;
 function ouvreCarte(){
   if (carte) return carte.invalidateSize();
-  carte = L.map('carte', {zoomControl:false, minZoom:1, maxZoom:12, worldCopyJump:true, maxBounds:[[-85, -Infinity], [85, Infinity]], maxBoundsViscosity:1, attributionControl:true});
+  carte = L.map('carte', {zoomControl:false, minZoom:.5, zoomSnap:.5, maxZoom:12, worldCopyJump:true, maxBounds:[[-85, -Infinity], [85, Infinity]], maxBoundsViscosity:1, attributionControl:true});
   carte.attributionControl.setPrefix(false); L.control.zoom({position:'topright', zoomInTitle:'Zoomer', zoomOutTitle:'Dézoomer'}).addTo(carte);
   fond.addTo(carte); traces = L.layerGroup().addTo(carte);
   carte.on('click', e => { const r = S.r; if (!r || r.fini || r.envoye) return; pose(e.latlng); });

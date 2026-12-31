@@ -50,6 +50,6 @@ window.creerFond = (D, villes) => {
     }
     return t;
   }});
-  return new Fond({minZoom:1, maxZoom:12, attribution:'Natural Earth, GeoNames'});
+  return new Fond({minZoom:0, minNativeZoom:1, maxZoom:12, attribution:'Natural Earth, GeoNames'});
 };
 }
