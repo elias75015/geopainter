@@ -67,16 +67,6 @@ button:disabled{opacity:.55;cursor:default}
 .inst{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .inst .b2{flex:1 1 150px;font-size:16px}
 
-/* écran d'installation, ouvert aussi par le lien #installer */
-#appli{position:fixed;inset:0;z-index:2000;overflow-y:auto;background:var(--fond)}
-#appli .mur{padding-bottom:24px}
-#appli .tete{display:flex;align-items:center;gap:16px;margin-top:4px}
-#appli .tete img{width:84px;height:84px;border-radius:19px;flex:none;box-shadow:0 4px 12px #0006}
-#appli h1{font-size:clamp(32px,9vw,52px)}
-#appli .corps{display:grid;gap:14px;padding-block:22px 36px}
-#appli ol{margin:0;padding-inline-start:24px;display:grid;gap:8px}
-#appli .corps>*{max-width:560px}
-
 /* à plusieurs */
 .haut{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px}
 #net .mur{padding-bottom:26px}
@@ -256,11 +246,6 @@ button:disabled{opacity:.55;cursor:default}
   <p id="tcN"></p>
   <ol id="tcL" aria-live="polite"></ol>
   <form id="tcF"><input class="champ" id="tcI" type="text" maxlength="120" placeholder="Ton message" aria-label="Ton message" autocomplete="off" enterkeyhint="send"><button class="b1" id="tcS" type="submit">Envoyer</button></form>
-</section>
-<section id="appli" role="dialog" aria-modal="true" aria-labelledby="appT" hidden>
-  <div class="mur"><div class="w"><div class="haut"><button class="lien" id="appX" type="button">Jouer sans installer</button></div>
-    <div class="tete"><img src="icone-192.png" alt=""><div><h1 id="appT">Installe GeoPainter</h1><p>Gratuit et sans compte. Il faut être connecté pour voir les tableaux.</p></div></div></div></div>
-  <div class="w corps"><button class="b1" id="appGo" type="button" hidden>Installer</button><h2 id="appH"></h2><ol id="appSteps"></ol><p class="petit" id="appHint" role="status"></p><button class="b2" id="appShare" type="button">Partager le jeu</button></div>
 </section>
 <dialog id="loupe" aria-label="Tableau agrandi">
   <div id="loupeH"><span id="loupeA"></span><b id="secL" role="timer"></b></div>

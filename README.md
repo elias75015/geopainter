@@ -4,7 +4,7 @@ Un paysage peint, gravé, dessiné ou tissé, une carte du monde : retrouver l'e
 
 - `index.html`, `jeu.js`, `carte.js` : la page, les règles et le salon, le fond de carte.
 - `tableaux.json` : un tableau par ligne. `id` est la fiche Wikidata du tableau, `pq` celle du lieu, `f` le fichier sur Wikimedia Commons, `k` la technique (`e` estampe, `g` gravure, `d` dessin, `t` tapisserie, absente pour une peinture), `z` la région du monde qui sert à équilibrer le tirage. Pour retirer un tableau, supprimer sa ligne.
-- `installer.js`, `sw.js`, `manifest.webmanifest`, `icone-*.png` : partage et installation sur l’écran d’accueil. L’adresse `#installer` ouvre l’écran d’installation.
+- `installer.html`, `installer-page.js`, `installer.js`, `sw.js`, `manifest.webmanifest`, `icone-*.png` : partage et installation sur l’écran d’accueil. `installer.html` est le lien d’installation à partager ; l’ancienne adresse `#installer` y mène.
 - `outils/verifier.py` : contrôle des licences et des vignettes, à lancer depuis un ordinateur.
 
 Les images ne sont pas stockées ici : le navigateur du joueur les charge depuis Wikimedia Commons. Les lieux viennent de Wikidata, le titre ou la fiche de chaque œuvre cite son lieu.
