@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# GeoPainter. Copyright (C) 2026 elias75015. SPDX-License-Identifier: AGPL-3.0-or-later
 """Vérifie les images des tableaux auprès de Wikimedia Commons, depuis ton ordinateur.
 
     python3 outils/verifier.py

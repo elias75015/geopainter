@@ -1,3 +1,4 @@
+// GeoPainter. Copyright (C) 2026 elias75015. SPDX-License-Identifier: AGPL-3.0-or-later
 // Fond de carte dessiné dans la page : aucune tuile à télécharger. window.creerFond(donnees, villes) rend une couche Leaflet.
 {
 const lire = l => { let x = 0, y = 0; const o = []; for (let i = 0; i < l.length; i += 2) { x += l[i]; y += l[i+1]; o.push([x/500, y/500]); } return o; };

@@ -4,8 +4,15 @@ Un paysage peint, une carte du monde : retrouver l'endroit que le peintre avait 
 
 - `index.html`, `jeu.js`, `carte.js` : la page, les règles et le duel, le fond de carte.
 - `tableaux.json` : un tableau par ligne. `id` est la fiche Wikidata du tableau, `pq` celle du lieu, `f` le fichier sur Wikimedia Commons. Pour retirer un tableau, supprimer sa ligne.
+- `installer.js`, `sw.js`, `manifest.webmanifest`, `icone-*.png` : partage et installation sur l’écran d’accueil. L’adresse `#installer` ouvre l’écran d’installation.
 - `outils/verifier.py` : contrôle des licences et des vignettes, à lancer depuis un ordinateur.
 
 Les images ne sont pas stockées ici : le navigateur du joueur les charge depuis Wikimedia Commons. Les lieux viennent de Wikidata, seuls les tableaux dont le titre cite aussi le lieu ont été retenus.
 
 Pour essayer en local : `python3 -m http.server`, puis http://localhost:8000.
+
+## Licence
+
+Le code de GeoPainter est un logiciel libre sous licence GNU AGPL v3 ou ultérieure, © 2026 elias75015 : voir [LICENSE](LICENSE). Une version modifiée mise en ligne doit donc donner accès à son code source.
+
+Les bibliothèques et les données tierces gardent leur propre licence, détaillée dans [LICENCES-TIERS.txt](LICENCES-TIERS.txt). Les images des tableaux ne font pas partie du dépôt.

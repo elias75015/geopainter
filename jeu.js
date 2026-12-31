@@ -1,3 +1,4 @@
+// GeoPainter. Copyright (C) 2026 elias75015. SPDX-License-Identifier: AGPL-3.0-or-later
 {
 const SECS = 30, TOURS = 10, PAUSE = 30; // PAUSE : passage automatique au tableau suivant, en duel
 const PRIX = [200, 400], PRES = 25, PORTEE = 1200;

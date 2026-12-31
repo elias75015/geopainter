@@ -1,11 +1,24 @@
 <!DOCTYPE html>
+<!-- GeoPainter. Copyright (C) 2026 elias75015. SPDX-License-Identifier: AGPL-3.0-or-later
+     Logiciel libre, sans aucune garantie. Texte : LICENSE. Composants et données tiers : LICENCES-TIERS.txt -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://upload.wikimedia.org; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://mqtt.eclipseprojects.io:443; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://upload.wikimedia.org; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://mqtt.eclipseprojects.io:443; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GeoPainter</title>
 <meta name="description" content="Un paysage peint, une carte du monde : retrouve l’endroit que le peintre avait sous les yeux. Seul ou en duel.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-title" content="GeoPainter">
+<meta name="theme-color" content="#7b1e24" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#571318" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GeoPainter">
+<meta property="og:description" content="Un paysage peint, une carte du monde : retrouve l’endroit que le peintre avait sous les yeux. Seul ou en duel.">
+<meta property="og:url" content="https://elias75015.github.io/geopainter/">
+<meta property="og:image" content="https://elias75015.github.io/geopainter/icone-512.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gloock&display=swap">
 <link rel="stylesheet" href="leaflet.css">
 <style>
@@ -49,6 +62,19 @@ button:disabled{opacity:.55;cursor:default}
 #regles b{display:block;font:400 27px/1.2 Gloock,serif}
 #regles p{color:var(--doux);font-size:15.5px}
 #charge{padding-block:24px}
+
+.inst{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.inst .b2{flex:1 1 150px;font-size:16px}
+
+/* écran d'installation, ouvert aussi par le lien #installer */
+#appli{position:fixed;inset:0;z-index:2000;overflow-y:auto;background:var(--fond)}
+#appli .mur{padding-bottom:24px}
+#appli .tete{display:flex;align-items:center;gap:16px;margin-top:4px}
+#appli .tete img{width:84px;height:84px;border-radius:19px;flex:none;box-shadow:0 4px 12px #0006}
+#appli h1{font-size:clamp(32px,9vw,52px)}
+#appli .corps{display:grid;gap:14px;padding-block:22px 36px}
+#appli ol{margin:0;padding-inline-start:24px;display:grid;gap:8px}
+#appli .corps>*{max-width:560px}
 
 /* duel : salon */
 .haut{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px}
@@ -134,13 +160,14 @@ button:disabled{opacity:.55;cursor:default}
       <button class="lien" id="reprise" hidden></button>
       <label class="opt" for="avecInd"><input type="checkbox" id="avecInd" checked><span>Indices disponibles<small>Peintre : −200 points. Titre et date : −400 points.</small></span></label>
       <p id="record" class="petit"></p>
+      <div class="inst"><button class="b2" id="instGo" type="button">Installer l’appli</button><button class="b2" id="instShare" type="button">Partager le jeu</button></div>
       <div id="regles">
         <div><b>1 000 points</b><p>par tableau si tu tombes à moins de 25 km, tout de suite.</p></div>
         <div><b>La distance</b><p>À 400 km il reste 73 % des points, à 1 000 km 44 %, à 5 000 km presque rien.</p></div>
         <div><b>Le temps</b><p>Répondre à la dernière seconde coûte 40 % des points.</p></div>
       </div>
       <button class="lien" id="voirColl"></button>
-      <p class="petit" style="padding-block:6px 36px">Peintures du domaine public, artistes morts avant 1956. Lieux d’après Wikidata, images de Wikimedia Commons, carte Natural Earth et GeoNames.</p>
+      <p class="petit" style="padding-block:6px 36px">Peintures du domaine public, artistes morts avant 1956. Lieux d’après Wikidata, images de Wikimedia Commons, carte Natural Earth et GeoNames.<br>Logiciel libre sous licence AGPL v3, hors images et données. <a href="https://github.com/elias75015/geopainter" target="_blank" rel="noopener">Voir le code source</a></p>
     </div>
   </div>
 </main>
@@ -179,11 +206,17 @@ button:disabled{opacity:.55;cursor:default}
   <div class="w"><input class="champ" id="cherche" placeholder="Peintre, titre, lieu ou pays" aria-label="Chercher dans la collection"><p class="petit" id="collN" style="padding-top:10px"></p><button class="lien" id="copieE" hidden></button><ol class="liste" id="collL"></ol><button class="b2" id="plus" style="margin-bottom:36px">Voir la suite</button></div>
 </main>
 <div id="off" hidden></div>
+<section id="appli" role="dialog" aria-modal="true" aria-labelledby="appT" hidden>
+  <div class="mur"><div class="w"><div class="haut"><button class="lien" id="appX" type="button">Jouer sans installer</button></div>
+    <div class="tete"><img src="icone-192.png" alt=""><div><h1 id="appT">Installe GeoPainter</h1><p>Gratuit et sans compte. Il faut être connecté pour voir les tableaux.</p></div></div></div></div>
+  <div class="w corps"><button class="b1" id="appGo" type="button" hidden>Installer</button><h2 id="appH"></h2><ol id="appSteps"></ol><p class="petit" id="appHint" role="status"></p><button class="b2" id="appShare" type="button">Partager le jeu</button></div>
+</section>
 <dialog id="loupe" aria-label="Tableau agrandi"><img alt="Tableau agrandi"></dialog>
 
 <script src="leaflet.js"></script>
 <script src="geojson-vt.js"></script>
 <script src="carte.js"></script>
 <script src="jeu.js"></script>
+<script src="installer.js"></script>
 </body>
 </html>
