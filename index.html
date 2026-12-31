@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://upload.wikimedia.org; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://mqtt.eclipseprojects.io:443; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GeoPainter</title>
+<meta name="description" content="Un paysage peint, une carte du monde : retrouve l’endroit que le peintre avait sous les yeux. Seul ou en duel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gloock&display=swap">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+:root{color-scheme:light;--mur:#7b1e24;--mur2:#64161c;--or:#f4c542;--fond:#fff;--encre:#21110f;--doux:#6d5652;--trait:#e5d9d6;--teinte:#f8efed;--bien:#0d6b52;--mal:#b3261e;--mer:#b9d5de;--terre:#f7f3ea;--cote:#6f949f;--front:#a08d7d;--reg:#ddd2c4;--eau:#9fc5d1;--ville:#43342f;--halo:#fffdf8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--mur:#571318;--mur2:#420d12;--fond:#1a0e0e;--encre:#f8edea;--doux:#c3a9a4;--trait:#46292a;--teinte:#2a1718;--bien:#63d3ae;--mal:#ff8f85;--mer:#17303a;--terre:#3a3430;--cote:#6b8d98;--front:#94826f;--reg:#524941;--eau:#25505f;--ville:#f1e6dc;--halo:#241f1c}}
+:root[data-theme=dark]{color-scheme:dark;--mur:#571318;--mur2:#420d12;--fond:#1a0e0e;--encre:#f8edea;--doux:#c3a9a4;--trait:#46292a;--teinte:#2a1718;--bien:#63d3ae;--mal:#ff8f85;--mer:#17303a;--terre:#3a3430;--cote:#6b8d98;--front:#94826f;--reg:#524941;--eau:#25505f;--ville:#f1e6dc;--halo:#241f1c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--encre);font:500 16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Gloock,Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:26px}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.w{width:100%;max-width:1080px;margin:0 auto;padding-inline:16px}
+.mur{background:var(--mur);color:#fff}
+.b1,.b2{border-radius:8px;min-height:50px;padding:8px 20px;font-weight:700;font-size:17px;line-height:1.2}
+.b1{border:0;background:var(--or);color:#2a1a00}
+.b2{border:2px solid currentColor;background:none}
+button:disabled{opacity:.55;cursor:default}
+.lien{border:0;background:none;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.cadre{display:block;border:7px solid #b98a34;outline:1px solid #6d4c14;outline-offset:-3px;box-shadow:0 10px 18px #0006;background:#2a1718;object-fit:cover}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* accueil */
+#accueil .mur{padding:30px 0 0;overflow:hidden}
+#accueil h1{font-size:clamp(46px,13vw,76px)}
+#accueil .mur p{font-size:18px;max-width:34em;margin-top:8px}
+#salle{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:24px;padding-bottom:26px;border-bottom:16px solid var(--mur2)}
+#salle img{flex:none;height:clamp(110px,24vw,210px);width:auto;max-width:52vw}
+#salle img:nth-child(even){height:clamp(84px,18vw,160px)}
+.jouer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;padding-top:24px}
+.jouer .b1,.jouer .b2{min-height:76px;font-size:21px}
+.jouer span{display:block;font-weight:500;font-size:15px}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;min-height:56px;cursor:pointer;font-weight:600}
+.opt input{width:24px;height:24px;margin:0;accent-color:var(--bien)}
+.opt small,.petit{display:block;color:var(--doux);font-size:14.5px;font-weight:500}
+#regles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px 28px;padding-block:18px 8px;border-top:1px solid var(--trait);margin-top:12px}
+#regles b{display:block;font:400 27px/1.2 Gloock,serif}
+#regles p{color:var(--doux);font-size:15.5px}
+#charge{padding-block:24px}
+
+/* duel : salon */
+.haut{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px}
+#net .mur{padding-bottom:26px}
+#net h1{font-size:clamp(34px,9vw,54px)}
+#code{font:400 clamp(44px,14vw,88px)/1.1 Gloock,serif;letter-spacing:.04em;user-select:all;white-space:nowrap}
+.form{display:grid;gap:14px;max-width:520px;padding-block:22px}
+.form label:not(.opt){display:grid;gap:6px;font-weight:600}
+.champ{height:52px;width:100%;border:2px solid var(--encre);border-radius:8px;background:var(--fond);padding:0 14px;font-size:18px}
+.join{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;border-top:1px solid var(--trait);padding-top:18px}
+#lien{overflow-wrap:anywhere;user-select:all;color:var(--doux);font-size:15px}
+#etat{font-weight:600;min-height:26px}#etat.err{color:var(--mal)}
+
+/* jeu */
+#jeu{height:100dvh;min-height:480px;display:grid;grid-template:auto minmax(0,42fr) minmax(0,50fr) auto/minmax(0,1fr)}
+#barre{background:var(--mur2);color:#fff;padding:4px 14px 8px}
+#barre>div:first-child{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:46px}
+#barre .lien{justify-self:start}
+#sec{font:400 34px/1 Gloock,serif;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
+#pts{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#fil{height:6px;border-radius:3px;background:#fff3;overflow:hidden}
+#fil i{display:block;height:100%;background:#fff;transform-origin:left}
+.vite #fil i{background:var(--or)}.vite #sec{color:var(--or)}
+#vs{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:600;padding-top:6px}
+#vs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toile{background:var(--mur);position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:10px;overflow:hidden;border:0;width:100%}
+#toile img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-width:6px;cursor:zoom-in}
+#toile p{position:absolute;color:#fff;font-weight:600}
+#carte{background:var(--mer);z-index:0;font:inherit}
+#bas{padding:10px 14px 12px;background:var(--fond);max-height:46dvh;overflow:auto}
+#indices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+#indices button{border:2px solid var(--trait);background:var(--teinte);border-radius:8px;min-height:48px;padding:5px 8px;font-weight:600;font-size:15px;line-height:1.25}
+#indices button.vu{opacity:1;border-color:var(--or);text-align:left}
+#indices small{display:block;font-size:13.5px;color:var(--mal);font-weight:600}
+#indices .vu small{color:var(--doux)}
+#valider{width:100%}
+#msg{font-size:15px;font-weight:600;text-align:center}#msg:not(:empty){padding-bottom:6px}
+#rep{display:grid;gap:8px}
+#rep h2{font-size:23px}
+#gain{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;font-weight:600}
+#gain b{font:400 34px/1.1 Gloock,serif;color:var(--bien)}
+#gain div{flex:1 1 130px}
+.src{display:flex;flex-wrap:wrap;gap:0 16px;font-size:15px}
+.src a{min-height:34px;display:inline-flex;align-items:center}
+#off{position:fixed;inset:auto 0 0;z-index:9;background:var(--mal);color:var(--fond);text-align:center;font-weight:600;padding:8px 14px}
+#loupe{position:fixed;inset:0;z-index:8;border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#170a0bf2;overflow:auto;cursor:zoom-out}
+#loupe img{display:block;margin:auto;width:100%;height:100%;object-fit:contain}
+#loupe.grand img{width:max(200%,1100px);height:auto}
+@media(min-width:900px) and (min-height:520px){
+#jeu{grid-template:auto minmax(0,1fr) auto/minmax(0,1.15fr) minmax(0,1fr)}
+#barre{grid-column:1/-1}#toile{grid-row:2/4;padding:28px}#toile img{border-width:12px}#bas{padding:14px 18px 18px}}
+@media(max-height:560px) and (min-width:600px){
+#jeu{min-height:0;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr)}#barre{grid-column:1/-1;padding-bottom:4px}#barre>div:first-child{min-height:38px}#toile{grid-row:2/4}}
+.leaflet-container{font:inherit}
+.pin{filter:drop-shadow(0 2px 2px #0007)}
+.nom{background:var(--fond);color:var(--encre);border:0;box-shadow:0 1px 4px #0006;font:600 13px Figtree,sans-serif;padding:2px 7px}
+.leaflet-tooltip-top.nom::before{border-top-color:var(--fond)}
+.leaflet-control-attribution{font-size:11px!important;background:#fff9!important;color:#333!important}
+
+/* fin et collection */
+#fin .mur{padding:30px 0;text-align:center}
+#score{font:400 clamp(64px,20vw,130px)/1 Gloock,serif;font-variant-numeric:tabular-nums}
+.actes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding-block:18px 8px}
+.actes .b1{grid-column:1/-1}
+.liste{list-style:none;margin:0;padding:0 0 32px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));column-gap:32px}
+.liste li{display:grid;grid-template-columns:92px 1fr auto;gap:2px 14px;border-bottom:1px solid var(--trait);padding:14px 0;align-items:start}
+.liste img{width:92px;height:72px;object-fit:cover;border-radius:3px;background:var(--teinte)}
+.liste b{display:block;line-height:1.3}
+.liste em{font:400 23px/1.1 Gloock,serif;text-align:right;color:var(--bien);font-variant-numeric:tabular-nums}
+.liste em small{display:block;font:500 13.5px Figtree,sans-serif;color:var(--doux)}
+.liste span{color:var(--doux);font-size:15px;display:block}
+#coll .mur{padding-bottom:22px}#coll h1{font-size:clamp(34px,8vw,54px)}
+#coll .champ{margin-top:18px}
+</style>
+</head>
+<body>
+<main id="accueil">
+  <div class="mur"><div class="w"><h1>GeoPainter</h1><p>Un paysage peint, une carte du monde. Trouve l’endroit que le peintre avait sous les yeux.</p></div><div id="salle" aria-hidden="true"></div></div>
+  <div class="w">
+    <p id="charge">Accrochage des tableaux…</p>
+    <div id="menu" hidden>
+      <div class="jouer"><button class="b1" id="solo">Jouer seul<span>10 tableaux, 30 secondes chacun</span></button><button class="b2" id="duel">Mode duel<span>2 joueurs, les mêmes tableaux</span></button></div>
+      <button class="lien" id="reprise" hidden></button>
+      <label class="opt" for="avecInd"><input type="checkbox" id="avecInd" checked><span>Indices disponibles<small>Peintre : −200 points. Titre et date : −400 points.</small></span></label>
+      <p id="record" class="petit"></p>
+      <div id="regles">
+        <div><b>1 000 points</b><p>par tableau si tu tombes à moins de 25 km, tout de suite.</p></div>
+        <div><b>La distance</b><p>À 400 km il reste 73 % des points, à 1 000 km 44 %, à 5 000 km presque rien.</p></div>
+        <div><b>Le temps</b><p>Répondre à la dernière seconde coûte 40 % des points.</p></div>
+      </div>
+      <button class="lien" id="voirColl"></button>
+      <p class="petit" style="padding-block:6px 36px">Peintures du domaine public, artistes morts avant 1956. Lieux d’après Wikidata, images de Wikimedia Commons, carte Natural Earth et GeoNames.</p>
+    </div>
+  </div>
+</main>
+
+<main id="net" hidden>
+  <div class="mur"><div class="w"><div class="haut"><button class="lien" id="netRet">Retour</button></div><h1 id="netT">Mode duel</h1><p id="netL">Les mêmes dix tableaux pour vous deux, 30 secondes chacun. Le meilleur total gagne.</p><div id="code" hidden></div></div></div>
+  <div class="w">
+    <div class="form" id="prep">
+      <label for="nom">Ton prénom<input class="champ" id="nom" maxlength="14" autocomplete="given-name"></label>
+      <label class="opt" for="indDuel" id="indDuelL"><input type="checkbox" id="indDuel" checked><span>Indices disponibles<small>Peintre : −200 points. Titre et date : −400 points.</small></span></label>
+      <button class="b1" id="creer">Créer un duel</button>
+      <div class="join"><label for="recu">Code reçu<input class="champ" id="recu" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="b2" id="rejoindre">Rejoindre</button></div>
+    </div>
+    <div class="form" id="attente" hidden><button class="b1" id="partage">Copier le lien</button><p id="lien"></p></div>
+    <p id="etat" role="status"></p>
+  </div>
+</main>
+
+<main id="jeu" hidden>
+  <div id="barre"><div><button class="lien" id="quitter">Quitter</button><b id="sec" role="timer">30</b><span id="pts"></span></div><div id="fil"><i></i></div><div id="vs" hidden></div></div>
+  <button id="toile" aria-label="Agrandir le tableau"><img class="cadre" id="img" alt="Tableau à localiser"><p id="imgE">Chargement du tableau…</p></button>
+  <div id="carte" aria-label="Carte du monde : touche pour placer ton repère"></div>
+  <div id="bas">
+    <div id="ctl"><p id="msg" role="status"></p><div id="indices"><button id="h1"></button><button id="h2"></button></div><button class="b1" id="valider" disabled>Place ton repère sur la carte</button></div>
+    <div id="rep" hidden><div id="gain"></div><button class="b1" id="suite"></button><div><h2 id="rT"></h2><p id="rL"></p></div><div class="src" id="rS"></div><button class="lien" id="ecarte" style="justify-self:start"></button></div>
+  </div>
+</main>
+
+<main id="fin" hidden>
+  <div class="mur"><div class="w"><div id="score"></div><p id="finT"></p></div></div>
+  <div class="w"><div class="actes"><button class="b1" id="encore">Rejouer</button><button class="b2" id="retour">Accueil</button><button class="b2" id="copie">Copier mon score</button></div><ol class="liste" id="bilan"></ol></div>
+</main>
+
+<main id="coll" hidden>
+  <div class="mur"><div class="w"><div class="haut"><button class="lien" id="collRet">Retour</button></div><h1 id="collT"></h1><p>Chaque tableau avec son lieu et la source qui le situe. Attention, les réponses y sont.</p></div></div>
+  <div class="w"><input class="champ" id="cherche" placeholder="Peintre, titre, lieu ou pays" aria-label="Chercher dans la collection"><p class="petit" id="collN" style="padding-top:10px"></p><button class="lien" id="copieE" hidden></button><ol class="liste" id="collL"></ol><button class="b2" id="plus" style="margin-bottom:36px">Voir la suite</button></div>
+</main>
+<div id="off" hidden></div>
+<dialog id="loupe" aria-label="Tableau agrandi"><img alt="Tableau agrandi"></dialog>
+
+<script src="leaflet.js"></script>
+<script src="geojson-vt.js"></script>
+<script src="carte.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>
