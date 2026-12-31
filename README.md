@@ -11,6 +11,8 @@ Les images ne sont pas stockées ici : le navigateur du joueur les charge depuis
 
 Pour essayer en local : `python3 -m http.server`, puis http://localhost:8000.
 
+Les visites sont comptées sans cookie avec GoatCounter : `../common/js/compteur.js`, du dépôt elias75015.github.io, n'envoie que le nom et le titre de la page.
+
 ## Licence
 
 Le code de GeoPainter est un logiciel libre sous licence GNU AGPL v3 ou ultérieure, © 2026 elias75015 : voir [LICENSE](LICENSE). Une version modifiée mise en ligne doit donc donner accès à son code source.

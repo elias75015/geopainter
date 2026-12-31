@@ -4,7 +4,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://upload.wikimedia.org; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://mqtt.eclipseprojects.io:443; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://upload.wikimedia.org; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://mqtt.eclipseprojects.io:443 https://deux-maillots.goatcounter.com/count; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>GeoPainter</title>
 <meta name="description" content="Un paysage peint, une carte du monde : retrouve l’endroit que le peintre avait sous les yeux. Seul ou à plusieurs.">
@@ -181,7 +181,7 @@ button:disabled{opacity:.55;cursor:default}
 #coll .champ{margin-top:18px}
 .avance{margin:2px 0 10px}.avance summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;list-style:none}.avance summary::-webkit-details-marker{display:none}.avance summary::before{content:"+";width:20px;text-align:center;font-size:22px;line-height:1}.avance[open] summary::before{content:"−"}
 </style>
-</head>
+<script src="../common/js/compteur.js" defer></script></head>
 <body>
 <main id="accueil">
   <div class="mur"><div class="w"><h1>GeoPainter</h1><p>Un paysage peint, gravé, dessiné ou tissé, une carte du monde. Trouve l’endroit représenté.</p></div><div id="salle" aria-hidden="true"></div></div>
@@ -200,7 +200,7 @@ button:disabled{opacity:.55;cursor:default}
         <div><b>Le temps</b><p>Répondre à la dernière seconde coûte 40 % des points.</p></div>
       </div>
       <button class="lien" id="voirColl"></button>
-      <p class="petit" style="padding-block:6px 36px">Œuvres du domaine public, artistes morts avant 1956. Lieux d’après Wikidata, images de Wikimedia Commons, carte Natural Earth et GeoNames.<br>Logiciel libre sous licence AGPL v3, hors images et données. <a href="https://github.com/elias75015/geopainter" target="_blank" rel="noopener">Voir le code source</a></p>
+      <p class="petit" style="padding-block:6px 36px">Œuvres du domaine public, artistes morts avant 1956. Lieux d’après Wikidata, images de Wikimedia Commons, carte Natural Earth et GeoNames.<br>Visites comptées de façon anonyme avec GoatCounter, sans cookie.<br>Logiciel libre sous licence AGPL v3, hors images et données. <a href="https://github.com/elias75015/geopainter" target="_blank" rel="noopener">Voir le code source</a></p>
     </div>
   </div>
 </main>
