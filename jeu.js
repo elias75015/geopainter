@@ -43,19 +43,25 @@ function sources(t){
   return l.filter(x => /^https?:\/\//.test(x[0])).map(([u, n]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join('');
 }
 
-/* ---------- tirage : pays variés, jamais deux fois le même peintre ---------- */
+/* ---------- tirage : techniques choisies, continents équilibrés, jamais deux fois le même artiste ---------- */
+const ANONYME = 'Artiste inconnu'; // pas d'indice à vendre dans ce cas
+const TECHN = {e:'Estampe', g:'Gravure', d:'Dessin', t:'Tapisserie'}; // t.k ; absent pour une peinture
+const techn = () => { const v = boite.lit('techn', {}); return Object.fromEntries(Object.keys(TECHN).map(k => [k, v?.[k] !== false])); };
+// t.z : EU Europe, AS Asie, AF Afrique subsaharienne, AN Afrique du Nord, NA Amérique du Nord, SA Amérique latine, OC Océanie
+const ZONES = ['EU', 'EU', 'AS', 'AS', 'AF', 'AN', 'NA', 'SA', 'OC'], AUTRES = 4; // AUTRES : au plus 4 œuvres par partie qui ne sont pas des peintures
 const ecartes = () => { const l = boite.lit('ecartes', []); return Array.isArray(l) ? l.filter(x => parId.has(x)).slice(0, T.length - 100) : []; };
 function ecarte(id){ const l = ecartes(); boite.met('ecartes', l.includes(id) ? l.filter(x => x !== id) : [...l, id]); boutonEcarte(id); }
 const boutonEcarte = id => { $('ecarte').textContent = ecartes().includes(id) ? 'Tableau écarté. Annuler' : 'Écarter ce tableau du jeu'; $('ecarte').onclick = () => ecarte(id); };
 function tirage(){
-  const vus = boite.lit('vus', []), non = ecartes(), J = T.filter(t => !non.includes(t.id)), pays = {}, pris = [], cp = {}, ca = new Set();
+  const vus = boite.lit('vus', []), non = ecartes(), tk = techn(), J = T.filter(t => !non.includes(t.id) && (!t.k || tk[t.k])), pays = {}, pris = [], cp = {}, ck = {}, ca = new Set(); let autres = 0;
   for (const t of J) pays[t.c] = (pays[t.c] || 0) + 1;
   const sac = J.map(t => [Math.random() ** (Math.sqrt(pays[t.c])) - (vus.includes(t.id) ? 1 : 0), t]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
-  for (const max of [2, 9]) for (const t of sac) {
-    if (pris.length >= TOURS) break;
-    if (pris.includes(t) || (cp[t.c] || 0) >= max || ca.has(t.a)) continue;
-    pris.push(t); ca.add(t.a); cp[t.c] = (cp[t.c] || 0) + 1;
-  }
+  const prend = (z, max) => {
+    const t = sac.find(t => (!z || t.z === z) && !pris.includes(t) && (cp[t.c] || 0) < max && (t.a === ANONYME || !ca.has(t.a)) && (!t.k || autres < AUTRES && (ck[t.k] || 0) < 2)); if (!t) return;
+    pris.push(t); ca.add(t.a); cp[t.c] = (cp[t.c] || 0) + 1; if (t.k) { autres++; ck[t.k] = (ck[t.k] || 0) + 1; }
+  };
+  for (const z of melange([...ZONES, melange([...new Set(ZONES)])[0]])) prend(z, 2);
+  for (let i = 0; pris.length < TOURS && i < 3*TOURS; i++) prend('', i < TOURS ? 2 : 9);
   return melange(pris).map(t => t.id);
 }
 const retiens = ids => boite.met('vus', [...ids, ...boite.lit('vus', []).filter(x => !ids.includes(x))].slice(0, Math.floor(T.length * .6)));
@@ -122,7 +128,7 @@ function horloge(){
 }
 function peintIndices(){
   const {t, h} = S.r, bouton = (b, bit, nom, val, prix) => { b.className = h & bit ? 'vu' : ''; b.disabled = !!(h & bit) || !!S.r.envoye; b.innerHTML = h & bit ? `<small>${nom}</small>${esc(val)}` : `${nom}<small>−${prix} points</small>`; };
-  bouton($('h1'), 1, 'Peintre', t.a, PRIX[0]); bouton($('h2'), 2, t.y ? 'Titre et date' : 'Titre', t.t + (t.y ? `, ${t.y}` : ''), PRIX[1]);
+  if (t.a === ANONYME) { $('h1').className = 'vu'; $('h1').disabled = true; $('h1').innerHTML = '<small>Artiste</small>Inconnu'; } else bouton($('h1'), 1, 'Artiste', t.a, PRIX[0]); bouton($('h2'), 2, t.y ? 'Titre et date' : 'Titre', t.t + (t.y ? `, ${t.y}` : ''), PRIX[1]);
 }
 function indice(bit){ const r = S.r; if (!r || r.fini || r.envoye || !r.indices || !r.fin) return; r.h |= bit; peintIndices(); gardeTour(); }
 function valide(){
@@ -136,7 +142,7 @@ const detail = x => x.km == null ? 'Aucun repère posé' : `${dist(x.km)} en ${M
 function revele(t, reps){
   $('ctl').hidden = true; $('rep').hidden = false; $('bas').scrollTop = 0; entete(); horloge();
   $('gain').innerHTML = reps.map(x => `<div>${x.nom ? esc(x.nom) + '<br>' : ''}<b>+${nb(x.pts)}</b><br>${detail(x)}</div>`).join('');
-  $('rT').textContent = lieu(t); $('rL').textContent = `« ${t.t} », ${t.a}${t.y ? `, ${t.y}` : ''}`; $('rS').innerHTML = sources(t); boutonEcarte(t.id);
+  $('rT').textContent = lieu(t); $('rL').textContent = `« ${t.t} », ${t.a}${t.y ? `, ${t.y}` : ''}${t.k ? ` (${TECHN[t.k].toLowerCase()})` : ''}`; $('rS').innerHTML = sources(t); boutonEcarte(t.id);
   $('suite').disabled = false; $('suite').textContent = (N ? N.s.i : S.i) + 1 < TOURS ? 'Tableau suivant' : 'Voir le résultat';
   corrige(t, reps); const ids = N ? N.s.ids : S.ids, n = ids[(N ? N.s.i : S.i) + 1]; if (n) new Image().src = image(parId.get(n));
 }
@@ -157,7 +163,7 @@ function finSolo(){
   $('encore').disabled = false; $('encore').textContent = 'Rejouer'; $('copie').textContent = 'Copier mon score';
   $('bilan').innerHTML = S.res.map(x => ligne(parId.get(x.id), `<em>${nb(x.pts)}<small>${dist(x.km)}</small></em>`)).join('');
 }
-const ligne = (t, droite = '') => `<li><img src="${image(t, 250)}" alt="" loading="lazy" data-o="${fichier(t)}"><div><b>${esc(t.t)}</b><span>${esc(t.a)}${t.y ? ', ' + esc(t.y) : ''}</span><span>${esc(lieu(t))}</span><div class="src">${sources(t)}</div></div>${droite}</li>`;
+const ligne = (t, droite = '') => `<li><img src="${image(t, 250)}" alt="" loading="lazy" data-o="${fichier(t)}"><div><b>${esc(t.t)}</b><span>${esc(t.a)}${t.y ? ', ' + esc(t.y) : ''}${t.k ? ' (' + TECHN[t.k].toLowerCase() + ')' : ''}</span><span>${esc(lieu(t))}</span><div class="src">${sources(t)}</div></div>${droite}</li>`;
 
 /* ---------- accueil et collection ---------- */
 function accueil(){
@@ -166,8 +172,8 @@ function accueil(){
 }
 let montres = 0, filtre = [];
 const plat = s => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-function collection(){ S = {vue:'coll'}; montre('coll'); $('collT').textContent = `${nb(T.length)} tableaux`; $('cherche').value = ''; cherche(); const e = ecartes(); $('copieE').hidden = !e.length; $('copieE').textContent = `Copier les ${e.length} tableaux écartés`; $('copieE').onclick = () => copie($('copieE'), e.map(x => { const t = parId.get(x); return `${t.id} ${t.a}, ${t.t}`; }).join('\n'), 'Liste copiée'); }
-function cherche(){ const q = plat($('cherche').value).trim(); filtre = T.filter(t => !q || plat([t.t, t.a, t.p, t.c, t.y].join(' ')).includes(q)); montres = 0; $('collL').innerHTML = ''; $('collN').textContent = `${nb(filtre.length)} tableau${filtre.length > 1 ? 'x' : ''}`; encoreColl(); }
+function collection(){ S = {vue:'coll'}; montre('coll'); $('collT').textContent = `${nb(T.length)} œuvres`; $('cherche').value = ''; cherche(); const e = ecartes(); $('copieE').hidden = !e.length; $('copieE').textContent = `Copier les ${e.length} tableaux écartés`; $('copieE').onclick = () => copie($('copieE'), e.map(x => { const t = parId.get(x); return `${t.id} ${t.a}, ${t.t}`; }).join('\n'), 'Liste copiée'); }
+function cherche(){ const q = plat($('cherche').value).trim(); filtre = T.filter(t => !q || plat([t.t, t.a, t.p, t.c, t.y, TECHN[t.k] || 'Peinture'].join(' ')).includes(q)); montres = 0; $('collL').innerHTML = ''; $('collN').textContent = `${nb(filtre.length)} tableau${filtre.length > 1 ? 'x' : ''}`; encoreColl(); }
 function encoreColl(){ $('collL').insertAdjacentHTML('beforeend', filtre.slice(montres, montres += 40).map(t => ligne(t)).join('')); $('plus').hidden = montres >= filtre.length; }
 
 /* ---------- duel ----------
@@ -234,7 +240,7 @@ async function salle(code, hote, recoit, statut){
 function salon(code){
   clearInterval(tic); S = {vue:'net'}; montre('net'); $('prep').hidden = false; $('attente').hidden = $('code').hidden = true; $('netL').hidden = false;
   $('netT').textContent = code ? 'Rejoins le duel' : 'Mode duel'; $('nom').value = boite.lit('nom', ''); $('recu').value = code ? joli(code) : ''; etat('');
-  $('indDuel').checked = boite.lit('ind', true); $('indDuelL').hidden = !!code; $('creer').hidden = !!code; $('rejoindre').className = code ? 'b1' : 'b2';
+  $('indDuel').checked = boite.lit('ind', true); $('indDuelL').hidden = $('avDuel').hidden = !!code; $('creer').hidden = !!code; $('rejoindre').className = code ? 'b1' : 'b2';
 }
 async function connecte(hote, code, garde){
   const nom = propre($('nom').value) || garde?.nom || (hote ? 'Joueur 1' : 'Joueur 2'); boite.met('nom', nom); N?.lien?.ferme();
@@ -325,6 +331,11 @@ clic('loupe', () => $('loupe').classList.contains('grand') ? loupe(false) : $('l
 clic('encore', () => N ? pret() : solo()); clic('retour', () => N ? quitteDuel() : accueil());
 clic('copie', () => copie($('copie'), N ? `GeoPainter : ${N.s.noms[0]} ${nb(total(0))} – ${nb(total(1))} ${N.s.noms[1]}` : `GeoPainter : ${nb(S.res.reduce((a, x) => a + x.pts, 0))} sur 10 000${S.ind ? '' : ', sans indices'}\n` + S.res.map(x => x.pts >= 700 ? '🟩' : x.pts >= 300 ? '🟨' : '🟥').join(''), 'Copié'));
 clic('quitter', () => { const b = $('quitter'); if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Quitter ?'; setTimeout(() => { delete b.dataset.sur; b.textContent = 'Quitter'; }, 3000); return; } delete b.dataset.sur; b.textContent = 'Quitter'; N ? quitteDuel() : accueil(); });
+for (const d of document.querySelectorAll('.avance')) { // mêmes réglages en solo et en duel
+  d.insertAdjacentHTML('beforeend', Object.entries({e:'Estampes', g:'Gravures', d:'Dessins', t:'Tapisseries'}).map(([k, n]) => `<label class="opt"><input type="checkbox" data-k="${k}"><span>${n}<small></small></span></label>`).join(''));
+  d.addEventListener('change', e => { const k = e.target.dataset.k; if (k) { boite.met('techn', {...techn(), [k]:e.target.checked}); peintTechn(); } });
+}
+function peintTechn(){ const v = techn(); for (const i of document.querySelectorAll('.avance input')) { i.checked = v[i.dataset.k]; i.nextElementSibling.lastElementChild.textContent = nb(T.filter(t => t.k === i.dataset.k).length) + ' dans la collection'; } }
 $('avecInd').checked = boite.lit('ind', true); $('avecInd').addEventListener('change', e => boite.met('ind', e.target.checked));
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && S.vue === 'jeu' && !e.target.closest?.('button,a')) (S.r?.fini ? $('suite') : $('valider')).click(); });
 addEventListener('hashchange', () => { const c = codeUrl(); if (T.length && c && c !== N?.code) { N?.lien?.ferme(); N = null; salon(c); } });
@@ -338,7 +349,7 @@ async function depart(){
     fond = creerFond(c, v.trim().split('\n').slice(1).map(l => { const x = l.split(';'); return [x[0], +x[1], +x[2], +x[3]]; }));
   } catch (e) { console.error(e); $('charge').textContent = 'Les tableaux n’ont pas pu être chargés. Recharge la page.'; return; }
   $('salle').innerHTML = melange(T).slice(0, 5).map(t => `<img class="cadre" src="${image(t, 500)}" alt="" data-o="${fichier(t)}">`).join('');
-  $('voirColl').textContent = `Voir les ${nb(T.length)} tableaux et leurs sources`; $('charge').hidden = true; $('menu').hidden = false; accueil();
+  peintTechn();   $('voirColl').textContent = `Voir les ${nb(T.length)} œuvres et leurs sources`; $('charge').hidden = true; $('menu').hidden = false; accueil();
   const code = codeUrl(), d = boite.lit('duel', null);
   if (code) { if (d?.code === code && Date.now() - d.le < 72e5) $('reprise').onclick(); else salon(code); return; }
 }
