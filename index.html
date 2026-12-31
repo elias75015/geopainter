@@ -96,8 +96,9 @@ button:disabled{opacity:.55;cursor:default}
 #toile p{position:absolute;color:#fff;font-weight:600}
 #carte{background:var(--mer);z-index:0;font:inherit}
 #bas{padding:10px 14px 12px;background:var(--fond);max-height:46dvh;overflow:auto}
-#indices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
-#indices button{border:2px solid var(--trait);background:var(--teinte);border-radius:8px;min-height:48px;padding:5px 8px;font-weight:600;font-size:15px;line-height:1.25}
+#indices{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#indices button{flex:1 1 30%;border:2px solid var(--trait);background:var(--teinte);border-radius:8px;min-height:48px;padding:5px 8px;font-weight:600;font-size:15px;line-height:1.25}
+#indices #h2.vu{flex-basis:100%}
 #indices button.vu{opacity:1;border-color:var(--or);text-align:left}
 #indices small{display:block;font-size:13.5px;color:var(--mal);font-weight:600}
 #indices .vu small{color:var(--doux)}
@@ -190,7 +191,7 @@ button:disabled{opacity:.55;cursor:default}
     <div id="menu" hidden>
       <div class="jouer"><button class="b1" id="solo">Jouer seul<span>10 tableaux, 30 secondes chacun</span></button><button class="b2" id="salon">Jouer à plusieurs<span>2 à 6 joueurs, les mêmes tableaux</span></button></div>
       <button class="lien" id="reprise" hidden></button>
-      <label class="opt" for="avecInd"><input type="checkbox" id="avecInd" checked><span>Indices disponibles<small>Artiste : −200 points. Titre et date : −400 points.</small></span></label>
+      <label class="opt" for="avecInd"><input type="checkbox" id="avecInd" checked><span>Indices disponibles<small>Continent ou artiste : −200 points. Titre et date : −400 points.</small></span></label>
       <details class="avance"><summary>Options avancées</summary><p class="petit">Les peintures sont toujours là. Choisis ce qui s’y ajoute.</p></details>
       <p id="record" class="petit"></p>
       <div class="inst"><button class="b2" id="instGo" type="button">Installer l’appli</button><button class="b2" id="instShare" type="button">Partager le jeu</button></div>
@@ -210,7 +211,7 @@ button:disabled{opacity:.55;cursor:default}
   <div class="w">
     <div class="form" id="prep">
       <label for="nom">Ton prénom<input class="champ" id="nom" maxlength="14" autocomplete="given-name"></label>
-      <label class="opt" for="indNet" id="indNetL"><input type="checkbox" id="indNet" checked><span>Indices disponibles<small>Artiste : −200 points. Titre et date : −400 points.</small></span></label>
+      <label class="opt" for="indNet" id="indNetL"><input type="checkbox" id="indNet" checked><span>Indices disponibles<small>Continent ou artiste : −200 points. Titre et date : −400 points.</small></span></label>
       <details class="avance" id="avNet"><summary>Options avancées</summary><p class="petit">Les peintures sont toujours là. Choisis ce qui s’y ajoute.</p></details>
       <button class="b1" id="creer">Créer une partie</button>
       <div class="join"><label for="recu">Code reçu<input class="champ" id="recu" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="b2" id="rejoindre">Rejoindre</button></div>
@@ -225,7 +226,7 @@ button:disabled{opacity:.55;cursor:default}
   <button id="toile" aria-label="Agrandir le tableau"><img class="cadre" id="img" alt="Tableau à localiser"><p id="imgE">Chargement du tableau…</p><span id="voir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l5.5 5.5M10 7v6M7 10h6"/></svg><span>Zoomer</span></span></button>
   <div id="carte" aria-label="Carte du monde : touche pour placer ton repère"></div>
   <div id="bas">
-    <div id="ctl"><p id="msg" role="status"></p><div id="indices"><button id="h1"></button><button id="h2"></button></div><button class="b1" id="valider" disabled>Place ton repère sur la carte</button></div>
+    <div id="ctl"><p id="msg" role="status"></p><div id="indices"><button id="h3"></button><button id="h1"></button><button id="h2"></button></div><button class="b1" id="valider" disabled>Place ton repère sur la carte</button></div>
     <div id="rep" hidden><div id="gain"></div><button class="b1" id="suite"></button><div><h2 id="rT"></h2><p id="rL"></p></div><div class="src" id="rS"></div><button class="lien" id="ecarte" style="justify-self:start"></button></div>
   </div>
 </main>

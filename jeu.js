@@ -1,14 +1,15 @@
 // GeoPainter. Copyright (C) 2026 elias75015. SPDX-License-Identifier: AGPL-3.0-or-later
 {
 const SECS = 30, TOURS = 10, PAUSE = 30; // PAUSE : passage automatique au tableau suivant, à plusieurs
-const PRIX = [200, 400], PRES = 25, PORTEE = 1200;
+const PRIX = [200, 400, 200], // artiste, titre et date, continent
+  PRES = 25, PORTEE = 1200;
 
 /* Points d'un tableau : la distance d'abord, puis le temps, puis les indices. */
 const parDistance = km => 1000 * Math.exp(-Math.max(0, km - PRES) / PORTEE);
 function points(km, ms, h){
   if (km == null) return 0;
   const reste = Math.max(0, Math.min(1, 1 - ms / (SECS*1000)));
-  return Math.max(0, Math.round(parDistance(km) * (.6 + .4*reste)) - (h & 1 ? PRIX[0] : 0) - (h & 2 ? PRIX[1] : 0));
+  return Math.max(0, Math.round(parDistance(km) * (.6 + .4*reste)) - (h & 1 ? PRIX[0] : 0) - (h & 2 ? PRIX[1] : 0) - (h & 4 ? PRIX[2] : 0));
 }
 function km(la, lo, t){
   const r = Math.PI/180, s = Math.sin((t.la - la)*r/2)**2 + Math.cos(la*r)*Math.cos(t.la*r)*Math.sin((t.lo - lo)*r/2)**2;
@@ -44,6 +45,15 @@ function sources(t){
 }
 
 /* ---------- tirage : techniques choisies, continents équilibrés, jamais deux fois le même artiste ---------- */
+/* Continent du lieu, vendu en indice. `z` sert au tirage et ne suit pas toujours la géographie : Istanbul est à cheval,
+   le Sinaï est en Asie, Hawaï et l'île de Pâques en Océanie, le Mexique et les Antilles en Amérique du Nord. */
+const NORD = ['Mexique', 'Cuba', 'Bahamas', 'Jamaïque', 'Honduras', 'Trinité-et-Tobago'];
+function continent(t){
+  if (t.c === 'Turquie') return ['Q35958', 'Q6514'].includes(t.pq) ? 'Europe et Asie' : t.la > 40.9 && t.lo < 29.07 && t.pq !== 'Q848397' ? 'Europe' : 'Asie';
+  if (t.c === 'Égypte' && t.lo > 33.5 && t.la > 27.5) return 'Asie';
+  if (t.c === 'États-Unis' && t.lo < -150 && t.la < 30 || t.c === 'Chili' && t.lo < -100) return 'Océanie';
+  return NORD.includes(t.c) ? 'Amérique du Nord' : {EU:'Europe', AS:'Asie', AF:'Afrique', AN:'Afrique', NA:'Amérique du Nord', SA:'Amérique du Sud', OC:'Océanie'}[t.z];
+}
 const ANONYME = 'Artiste inconnu'; // pas d'indice à vendre dans ce cas
 const TECHN = {e:'Estampe', g:'Gravure', d:'Dessin', t:'Tapisserie'}; // t.k ; absent pour une peinture
 const techn = () => { const v = boite.lit('techn', {}); return Object.fromEntries(Object.keys(TECHN).map(k => [k, v?.[k] !== false])); };
@@ -129,6 +139,7 @@ function horloge(){
 }
 function peintIndices(){
   const {t, h} = S.r, bouton = (b, bit, nom, val, prix) => { b.className = h & bit ? 'vu' : ''; b.disabled = !!(h & bit) || !!S.r.envoye; b.innerHTML = h & bit ? `<small>${nom}</small>${esc(val)}` : `${nom}<small>−${prix} points</small>`; };
+  bouton($('h3'), 4, 'Continent', continent(t), PRIX[2]);
   if (t.a === ANONYME) { $('h1').className = 'vu'; $('h1').disabled = true; $('h1').innerHTML = '<small>Artiste</small>Inconnu'; } else bouton($('h1'), 1, 'Artiste', t.a, PRIX[0]); bouton($('h2'), 2, t.y ? 'Titre et date' : 'Titre', t.t + (t.y ? `, ${t.y}` : ''), PRIX[1]);
 }
 function indice(bit){ const r = S.r; if (!r || r.fini || r.envoye || !r.indices || !r.fin) return; r.h |= bit; peintIndices(); gardeTour(); }
@@ -140,7 +151,11 @@ function valide(){
   r.km = r.la == null ? null : km(r.la, r.lo, r.t); r.pts = points(r.km, r.ms, r.h); r.fini = true; clearInterval(tic);
   S.res.push({id:r.t.id, la:r.la, lo:r.lo, km:r.km, ms:r.ms, h:r.h, pts:r.pts}); revele(r.t, [{...S.res[S.i], i:0}]);
 }
-const detail = x => x.km == null ? 'Aucun repère posé' : `${dist(x.km)} en ${Math.max(1, Math.round(x.ms/1000))} s` + (x.h ? `, ${[x.h & 1 ? 'peintre' : '', x.h & 2 ? 'titre' : ''].filter(Boolean).join(' et ')} demandé${x.h === 3 ? 's' : ''}` : '');
+function detail(x){
+  if (x.km == null) return 'Aucun repère posé';
+  const l = [x.h & 4 ? 'continent' : '', x.h & 1 ? 'peintre' : '', x.h & 2 ? 'titre' : ''].filter(Boolean), n = l.length, fin = l.pop();
+  return `${dist(x.km)} en ${Math.max(1, Math.round(x.ms/1000))} s` + (n ? `, ${l.length ? l.join(', ') + ' et ' : ''}${fin} demandé${n > 1 ? 's' : ''}` : '');
+}
 function revele(t, reps){
   $('ctl').hidden = true; $('rep').hidden = false; $('bas').scrollTop = 0; entete(); horloge();
   const E = M?.s; $('gain').className = M ? 'rangs' : '';
@@ -274,7 +289,7 @@ function offreReprise(){ // pendant deux heures
 
 // l'état vient du réseau : on ne garde que des valeurs attendues
 const borne = (x, a, b) => Number.isFinite(+x) ? Math.min(b, Math.max(a, +x)) : a;
-function saineRep(x, t){ if (!x || typeof x !== 'object') return null; const pos = Number.isFinite(x.la) && Number.isFinite(x.lo), la = pos ? borne(x.la, -90, 90) : null, lo = pos ? borne(x.lo, -180, 180) : null, ms = borne(x.ms, 0, SECS*1000), h = x.h & 3, d = pos ? km(la, lo, t) : null; return {la, lo, ms, h, km:d, pts:points(d, ms, h)}; }
+function saineRep(x, t){ if (!x || typeof x !== 'object') return null; const pos = Number.isFinite(x.la) && Number.isFinite(x.lo), la = pos ? borne(x.la, -90, 90) : null, lo = pos ? borne(x.lo, -180, 180) : null, ms = borne(x.ms, 0, SECS*1000), h = x.h & 7, d = pos ? km(la, lo, t) : null; return {la, lo, ms, h, km:d, pts:points(d, ms, h)}; }
 /* ---------- salon : 2 à 6 joueurs ----------
    Même principe que le salon de « Deux maillots, un joueur ». Tout le monde parle sur un même canal. Un joueur, l'hôte,
    tient l'état officiel M.s ; chacun diffuse aussi sa propre action du tableau en cours (M.a), de sorte que si l'hôte
@@ -444,7 +459,7 @@ function peintSalon(){ // ce qui change avec le temps : présences et compte à 
 }
 function pretSalon(){ if (M.s.ph !== 'vu' || M.dit) return; M.dit = true; agis({ok:1}); if (M) peintSalon(); }
 const ordre = f => M.s.P.map((_, i) => i).sort((a, b) => f(b) - f(a) || a - b);
-const court = x => x.km == null ? 'Aucun repère' : `${dist(x.km)}, ${Math.max(1, Math.round(x.ms/1000))} s${x.h ? `, ${x.h === 3 ? '2 indices' : '1 indice'}` : ''}`;
+const court = x => x.km == null ? 'Aucun repère' : `${dist(x.km)}, ${Math.max(1, Math.round(x.ms/1000))} s${x.h ? `, ${[1, 2, 4].filter(b => x.h & b).length} indice${[1, 2, 4].includes(x.h) ? '' : 's'}` : ''}`;
 function finSalon(){
   clearInterval(tic); S = {vue:'fin'}; montre('fin'); const s = M.s, q = monRang(), o = ordre(totalS), haut = totalS(o[0]), g = o.filter(i => totalS(i) === haut);
   $('score').textContent = nb(totalS(q)); $('score').style.fontSize = ''; $('copie').textContent = 'Copier le classement';
@@ -563,7 +578,7 @@ clic('netRet', () => M ? quitteSalon() : (ancre(''), accueil())); clic('creer', 
 clic('rejoindre', () => { const c = litCode($('recu').value); bonCode(c) ? rejoint(c) : etat('Le code compte 8 lettres ou chiffres, sans I, L, O, 0 ni 1.', true); });
 for (const x of ['nom', 'recu']) $(x).addEventListener('keydown', e => { if (e.key === 'Enter') ($('recu').value ? $('rejoindre') : $('creer')).click(); });
 clic('partage', async () => { const url = adresse(M.code); if (navigator.share) { try { await navigator.share({title:'GeoPainter', text:`Rejoins mon salon, code ${joli(M.code)}`, url}); } catch {} return; } copie($('partage'), url, 'Lien copié'); });
-clic('h1', () => indice(1)); clic('h2', () => indice(2)); clic('valider', valide); clic('suite', suite); clic('toile', () => loupe(true));
+clic('h1', () => indice(1)); clic('h2', () => indice(2)); clic('h3', () => indice(4)); clic('valider', valide); clic('suite', suite); clic('toile', () => loupe(true));
 clic('loupeX', () => loupe(false)); clic('loupeP', () => zoome(Z.e*1.6)); clic('loupeM', () => zoome(Z.e/1.6));
 const sors = () => M ? quitteSalon() : accueil();
 clic('encore', () => M ? rejoueSalon() : solo()); clic('retour', sors);
