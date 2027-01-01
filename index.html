@@ -111,6 +111,13 @@ button:disabled{opacity:.55;cursor:default}
 #gain div{flex:1 1 130px}
 .src{display:flex;flex-wrap:wrap;gap:0 16px;font-size:15px}
 .src a{min-height:34px;display:inline-flex;align-items:center}
+/* meilleurs scores */
+#scores{border-top:1px solid var(--trait);margin-top:12px;padding-block:18px 8px}
+#scoresL{list-style:none;counter-reset:rang;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));column-gap:32px}
+#scoresL li{counter-increment:rang;display:grid;grid-template-columns:1.8em 4.2em 1fr;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--trait)}
+#scoresL li::before{content:counter(rang);font:400 20px/1 Gloock,serif;color:var(--doux)}
+#scoresL strong{font:400 23px/1 Gloock,serif;color:var(--bien);font-variant-numeric:tabular-nums;text-align:right}
+#scoresL span{font-weight:600;line-height:1.3}#scoresL small{display:block;color:var(--doux);font-size:14px;font-weight:500}
 /* salon */
 #joueurs,#podium{list-style:none;margin:0;padding:0}
 #joueurs li,#podium li{display:flex;align-items:center;gap:10px;min-height:46px;border-bottom:1px solid var(--trait);color:var(--doux);font-size:15px}
@@ -193,7 +200,7 @@ button:disabled{opacity:.55;cursor:default}
       <button class="lien" id="reprise" hidden></button>
       <label class="opt" for="avecInd"><input type="checkbox" id="avecInd" checked><span>Indices disponibles<small>Continent ou artiste : −200 points. Titre et date : −400 points.</small></span></label>
       <details class="avance"><summary>Options avancées</summary><p class="petit">Les peintures sont toujours là. Choisis ce qui s’y ajoute.</p></details>
-      <p id="record" class="petit"></p>
+      <section id="scores" hidden><h2>Mes 10 meilleurs scores</h2><p id="record" class="petit"></p><ol id="scoresL"></ol><p class="petit">Gardés sur cet appareil seulement.</p></section>
       <div class="inst"><button class="b2" id="instGo" type="button">Installer l’appli</button><button class="b2" id="instShare" type="button">Partager le jeu</button></div>
       <div id="regles">
         <div><b>1 000 points</b><p>par tableau si tu tombes à moins de 25 km, tout de suite.</p></div>

@@ -220,10 +220,26 @@ for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, 
 /* ---------- solo ---------- */
 function solo(){ const ids = tirage(); retiens(ids); S = {vue:'jeu', ids, i:0, res:[], ind:$('avecInd').checked}; try { sessionStorage.removeItem('geopainter-tour'); } catch {} ouvreTour(ids[0], S.ind); }
 function suite(){ if (M) return pretSalon(); if (++S.i < TOURS) ouvreTour(S.ids[S.i], S.ind); else finSolo(); }
+/* Les 10 meilleurs scores de ce joueur, gardés sur son appareil : s score, d date, i avec indices, n joueurs, g partie. */
+function scores(){
+  let l = boite.lit('scores', null); const r = boite.lit('record', {});
+  if (!Array.isArray(l)) l = ['avec', 'sans'].filter(k => r?.[k] > 0).map(k => ({s:r[k], d:null, i:k === 'avec' ? 1 : 0, n:1})); // records d'avant cette liste, sans date connue
+  return l.filter(x => x && Number.isFinite(x.s)).sort((a, b) => b.s - a.s || (a.d || 0) - (b.d || 0)).slice(0, 10);
+}
+function noteScore(s, ind, n, g){ // rend la place obtenue, ou 0
+  const l = scores(); if (g) { const k = l.findIndex(x => x.g === g); if (k >= 0) return k + 1; }
+  if (!(s > 0)) return 0; const x = {s, d:Date.now(), i:ind ? 1 : 0, n, ...(g ? {g} : {})}, t = [...l, x].sort((a, b) => b.s - a.s || (a.d || 0) - (b.d || 0)).slice(0, 10);
+  boite.met('scores', t); return t.indexOf(x) + 1;
+}
+const place = k => !k ? '' : k === 1 ? ' C’est ton meilleur score.' : ` C’est ton ${k}e meilleur score.`;
+function listeScores(){
+  const l = scores(); $('scores').hidden = !l.length;
+  $('scoresL').innerHTML = l.map(x => `<li><strong>${nb(x.s)}</strong><span>${x.d ? `<time datetime="${new Date(x.d).toISOString()}">${new Date(x.d).toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'}).replace(/^1 /, '1er ')}</time>` : 'Date non enregistrée'}<small>${x.n > 1 ? `À ${nb(x.n)} joueurs` : 'Seul'}, ${x.i ? 'avec' : 'sans'} indices</small></span></li>`).join('');
+}
 function finSolo(){
   clearInterval(tic); S.r = null; montre('fin'); $('podium').hidden = true; const s = S.res.reduce((a, x) => a + x.pts, 0), k = S.ind ? 'avec' : 'sans', rec = boite.lit('record', {}), mieux = !S.note && s > (rec[k] || 0);
-  if (mieux) { rec[k] = s; boite.met('record', rec); } S.note = true;
-  $('score').textContent = nb(s); $('finT').textContent = `sur 10 000 points${S.ind ? '' : ', sans indices'}.${mieux ? ' Nouveau record !' : ` Ton record : ${nb(rec[k] || 0)}.`}`;
+  const rang = S.note ? 0 : noteScore(s, S.ind, 1); if (mieux) { rec[k] = s; boite.met('record', rec); } S.note = true;
+  $('score').textContent = nb(s); $('finT').textContent = `sur 10 000 points${S.ind ? '' : ', sans indices'}.${mieux ? ' Nouveau record !' : `${place(rang)} Ton record : ${nb(rec[k] || 0)}.`}`;
   $('encore').disabled = false; $('encore').textContent = 'Rejouer'; $('copie').textContent = 'Copier mon score';
   $('bilan').innerHTML = S.res.map(x => ligne(parId.get(x.id), `<em>${nb(x.pts)}<small>${dist(x.km)}</small></em>`)).join('');
 }
@@ -232,7 +248,7 @@ const ligne = (t, droite = '') => `<li><img src="${image(t, 250)}" alt="" loadin
 /* ---------- accueil et collection ---------- */
 function accueil(){
   clearInterval(tic); S = {vue:'accueil'}; montre('accueil'); const r = boite.lit('record', {});
-  $('record').textContent = r.avec || r.sans ? 'Record : ' + [r.avec ? `${nb(r.avec)} avec indices` : '', r.sans ? `${nb(r.sans)} sans indices` : ''].filter(Boolean).join(', ') + '.' : ''; offreReprise();
+  $('record').textContent = r.avec || r.sans ? 'Record en jouant seul : ' + [r.avec ? `${nb(r.avec)} avec indices` : '', r.sans ? `${nb(r.sans)} sans indices` : ''].filter(Boolean).join(', ') + '.' : ''; listeScores(); offreReprise();
 }
 let montres = 0, filtre = [];
 const plat = s => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -464,6 +480,7 @@ function finSalon(){
   clearInterval(tic); S = {vue:'fin'}; montre('fin'); const s = M.s, q = monRang(), o = ordre(totalS), haut = totalS(o[0]), g = o.filter(i => totalS(i) === haut);
   $('score').textContent = nb(totalS(q)); $('score').style.fontSize = ''; $('copie').textContent = 'Copier le classement';
   $('finT').textContent = g.length > 1 ? `Égalité entre ${g.map(i => i === q ? 'toi' : s.P[i].n).join(' et ')}.` : g[0] === q ? 'Tu gagnes !' : `${s.P[g[0]].n} gagne, avec ${nb(haut)} points.`;
+  $('finT').textContent += place(noteScore(totalS(q), s.ind, s.P.length, s.id));
   $('podium').hidden = false; $('podium').innerHTML = o.map(i => `<li class="${i === q ? 'moi' : ''}"><em>${1 + o.filter(j => totalS(j) > totalS(i)).length}</em>${pastille(i)}<b>${esc(s.P[i].n)}</b><strong>${nb(totalS(i))}</strong></li>`).join('');
   $('bilan').innerHTML = s.res.map((x, i) => { const m = x.map((y, j) => [y?.pts || 0, j]).filter(y => y[1] !== q).sort((a, b) => b[0] - a[0])[0]; return ligne(parId.get(s.ids[i]), `<em>${nb(x[q]?.pts || 0)}<small>toi</small>${nb(m[0])}<small>${esc(s.P[m[1]].n)}</small></em>`); }).join('');
 }
